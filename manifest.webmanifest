@@ -1,0 +1,24 @@
+{
+  "name": "Le coin d'Alex",
+  "short_name": "Coin d'Alex",
+  "description": "Analyseur de morceaux, backing track, métronome et accordeur pour guitare et basse.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "lang": "fr",
+  "background_color": "#070709",
+  "theme_color": "#070709",
+  "categories": ["music", "education", "utilities"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Accordeur", "url": "./#accordeur", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Métronome", "url": "./#metronome", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Backing Track", "url": "./#backing", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}
