@@ -1573,7 +1573,7 @@ function setBlocked() {
   const st = $('#tStatus'); st.textContent = 'Micro indisponible'; st.className = 'm-status text-amber-200 border-amber-400/40 bg-amber-500/10';
   $('#tTarget').textContent = "L'accordeur a besoin du micro";
   const box = $('#tBlocked');
-  box.innerHTML = "<b>Claude n'autorise pas l'accès au micro dans les apps publiées</b>, et aucun réglage de l'app ne permet de le débloquer. L'accordeur fonctionne dès que l'app est ouverte directement dans un navigateur (Chrome, Safari, Edge), hors de Claude.";
+  box.innerHTML = "<b>Claude n'autorise pas l'accès au micro dans les apps publiées</b>, et aucun réglage de l'app ne permet de le débloquer. L'accordeur fonctionne dans la version en ligne du Coin d'Alex, ouverte dans un navigateur (Chrome, Safari, Edge).<a href=\"https://naaxel.github.io/le-coin-d-alex/#accordeur\" target=\"_blank\" rel=\"noopener\" class=\"mt-3 flex items-center justify-center gap-2 h-12 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 text-white font-bold\"><i data-lucide=\"external-link\" class=\"w-4 h-4\"></i>Ouvrir l'accordeur avec micro</a>";
   box.classList.remove('hidden');
   icons();
 }
