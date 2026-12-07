@@ -4,8 +4,8 @@ App web musicale (projet personnel d'Alex) pour guitaristes et bassistes : analy
 
 - **Analyseur** : grilles d'accords, gammes, histoire du morceau et presets Fender Tone Master Pro.
 - **Backing Track** : batterie acoustique, basse et guitare rythmique sur la grille, accord en cours mis en évidence.
-- **Métronome** : accents, subdivisions, accélérateur, mesures muettes, polyrythme, préréglages.
-- **Accordeur** : détection par le micro, guitare et basse, accordages alternatifs, La de référence réglable.
+- **Métronome** : tempo au doigt (règle glissable avec inertie), grand Tap tempo, mode Batterie (styles et séquenceur Kick/Caisse/Charley), accents, subdivisions, accélérateur, mesures muettes, polyrythme, préréglages.
+- **Accordeur** : détection par le micro, guitare 6 et 7 cordes, basse, ukulélé et mandoline, accordages alternatifs, La de référence réglable.
 - **Piano** : dictionnaire d'accords avec diagrammes et doigtés, reconnaissance des accords joués (clavier MIDI USB via Web MIDI, piano à l'écran ou clavier d'ordinateur) et défi par niveaux. Le MIDI fonctionne dans Chrome, Edge et Brave.
 
 Ouvrez `index.html` via GitHub Pages (https) pour que le micro de l'accordeur fonctionne.
