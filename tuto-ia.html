@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tuto : connecter une IA — Le coin d'Alex</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  /* Page de tuto du Coin d'Alex — même univers que l'app : studio sombre, accents rouges */
+  :root{--bg:#070709;--card:#101016;--line:rgba(255,255,255,.09);--ink:#e9e9ee;--soft:rgba(233,233,238,.62);--red:#dc2626;--rose:#e11d48;--ok:#34d399;--warn:#fbbf24}
+  *{box-sizing:border-box;min-width:0}
+  html{scroll-padding-top:20px}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+  body::before{content:"";position:fixed;inset:-20% auto auto -10%;width:520px;height:520px;border-radius:50%;background:rgba(220,38,38,.14);filter:blur(120px);z-index:-1}
+  a{color:#fca5a5;text-underline-offset:3px}a:hover{color:#fff}
+  .wrap{max-width:900px;margin:0 auto;padding:clamp(20px,4vw,48px) max(5vw,16px) 64px}
+  .back{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;text-decoration:none;color:var(--soft)}
+  h1{font-size:clamp(30px,6vw,46px);line-height:1.08;letter-spacing:-.02em;margin:18px 0 10px;text-wrap:balance}
+  h1 span{color:#ef4444}
+  .lead{color:var(--soft);font-size:17px;max-width:62ch;margin:0}
+  h2{font-size:22px;margin:40px 0 12px;letter-spacing:-.01em}
+  .card{background:linear-gradient(180deg,#131319,#0d0d11);border:1px solid var(--line);border-radius:18px;padding:20px}
+  .steps{counter-reset:s;list-style:none;padding:0;margin:0;display:grid;gap:10px}
+  .steps li{counter-increment:s;position:relative;padding:14px 16px 14px 56px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+  .steps li::before{content:counter(s);position:absolute;left:14px;top:13px;width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:rgba(220,38,38,.16);border:1px solid rgba(239,68,68,.35);color:#fca5a5;font:700 13px "JetBrains Mono",monospace}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px}
+  .prov h3{margin:0 0 4px;font-size:17px}
+  .tag{display:inline-block;font:700 11px "JetBrains Mono",monospace;padding:3px 8px;border-radius:7px;margin-bottom:10px}
+  .free{background:rgba(52,211,153,.12);color:var(--ok);border:1px solid rgba(52,211,153,.3)}
+  .paid{background:rgba(251,191,36,.1);color:var(--warn);border:1px solid rgba(251,191,36,.3)}
+  .prov ol{margin:8px 0 0;padding-left:20px;color:var(--soft);font-size:14.5px}
+  .prov li{margin:3px 0}
+  .prov .note{font-size:13px;color:var(--soft);margin:10px 0 0;border-top:1px solid var(--line);padding-top:10px}
+  .btn{display:inline-flex;align-items:center;gap:8px;margin-top:12px;height:40px;padding:0 14px;border-radius:11px;background:linear-gradient(90deg,var(--red),var(--rose));color:#fff;font-weight:700;font-size:14px;text-decoration:none}
+  .btn:hover{color:#fff;filter:brightness(1.1)}
+  code{font:600 13px "JetBrains Mono",monospace;background:rgba(255,255,255,.07);padding:2px 6px;border-radius:6px;overflow-wrap:anywhere}
+  .tip{display:flex;gap:12px;align-items:flex-start;background:rgba(220,38,38,.08);border:1px solid rgba(239,68,68,.25);border-radius:14px;padding:14px 16px;font-size:15px}
+  .tip b{color:#fff}
+  ul.safe{margin:0;padding-left:20px;color:var(--soft)}ul.safe li{margin:6px 0}
+  .scroll{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:14.5px}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:12px;color:var(--soft);font-weight:600}
+  td:first-child{font-weight:600;white-space:nowrap}
+  footer{margin-top:48px;color:var(--soft);font-size:13px}
+  @media(max-width:600px){.steps li{padding-left:50px}.steps li::before{left:11px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="./">← Retour au Coin d'Alex</a>
+  <h1>Connecter une <span>IA</span> à l'analyseur</h1>
+  <p class="lead">L'analyseur a besoin d'une intelligence artificielle pour écrire la fiche d'un morceau : grilles, gammes, histoire et presets Tone Master Pro. Dans l'app Claude, c'est automatique. Sur la version en ligne, vous branchez l'IA de votre choix avec une « clé API ». Comptez 5 minutes.</p>
+
+  <h2>En bref</h2>
+  <ol class="steps">
+    <li>Choisissez un fournisseur ci-dessous. Pour commencer sans payer, prenez <b>Google Gemini</b>.</li>
+    <li>Créez un compte chez lui et générez une <b>clé API</b> (une longue suite de caractères).</li>
+    <li>Dans Le coin d'Alex, touchez l'engrenage <b>⚙️</b> dans la barre de recherche.</li>
+    <li>Choisissez le <b>fournisseur</b>, collez la <b>clé</b>, laissez le champ « Modèle » vide, puis <b>Enregistrer</b>.</li>
+    <li>Tapez un titre et un artiste, puis <b>Analyser</b>.</li>
+  </ol>
+
+  <h2>Offre gratuite</h2>
+  <div class="grid">
+    <div class="card prov">
+      <span class="tag free">GRATUIT</span>
+      <h3>Google Gemini</h3>
+      <ol>
+        <li>Ouvrez Google AI Studio avec votre compte Google.</li>
+        <li>Cliquez sur « Create API key » (Créer une clé API).</li>
+        <li>Copiez la clé, qui commence par <code>AIza</code>.</li>
+      </ol>
+      <p class="note">Le choix le plus simple pour démarrer. Quota gratuit limité par minute et par jour, largement suffisant pour un usage perso.</p>
+      <a class="btn" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Créer une clé Gemini ↗</a>
+    </div>
+    <div class="card prov">
+      <span class="tag free">GRATUIT</span>
+      <h3>Mistral AI <span style="font-weight:500;color:var(--soft)">🇫🇷</span></h3>
+      <ol>
+        <li>Créez un compte sur la console Mistral.</li>
+        <li>Activez l'offre gratuite si elle est proposée (sans carte bancaire).</li>
+        <li>Menu « API Keys », puis « Create new key ».</li>
+      </ol>
+      <p class="note">IA française. Sur l'offre gratuite, vos requêtes peuvent servir à entraîner les modèles de Mistral.</p>
+      <a class="btn" href="https://console.mistral.ai/api-keys" target="_blank" rel="noopener">Créer une clé Mistral ↗</a>
+    </div>
+    <div class="card prov">
+      <span class="tag free">GRATUIT</span>
+      <h3>Groq</h3>
+      <ol>
+        <li>Inscrivez-vous sur la console Groq (e-mail, Google ou GitHub).</li>
+        <li>Menu « API Keys », puis « Create API Key ».</li>
+        <li>Copiez la clé, qui commence par <code>gsk_</code>.</li>
+      </ol>
+      <p class="note">Très rapide. Utilise des modèles ouverts (Llama) : fiches un peu moins détaillées que Gemini.</p>
+      <a class="btn" href="https://console.groq.com/keys" target="_blank" rel="noopener">Créer une clé Groq ↗</a>
+    </div>
+    <div class="card prov">
+      <span class="tag free">GRATUIT</span>
+      <h3>OpenRouter</h3>
+      <ol>
+        <li>Créez un compte sur OpenRouter.</li>
+        <li>Page « Keys », puis « Create Key ».</li>
+        <li>Copiez la clé, qui commence par <code>sk-or-</code>.</li>
+      </ol>
+      <p class="note">Une seule clé pour des dizaines de modèles. Le modèle conseillé (<code>openrouter/free</code>) choisit un modèle gratuit ; limite d'environ 50 analyses par jour sans crédit acheté.</p>
+      <a class="btn" href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener">Créer une clé OpenRouter ↗</a>
+    </div>
+  </div>
+
+  <h2>Payant</h2>
+  <div class="grid">
+    <div class="card prov">
+      <span class="tag paid">PAYANT</span>
+      <h3>OpenAI (ChatGPT)</h3>
+      <ol>
+        <li>Connectez-vous à la plateforme OpenAI (compte distinct de l'abonnement ChatGPT).</li>
+        <li>Ajoutez un moyen de paiement et un peu de crédit.</li>
+        <li>« API keys », puis « Create new secret key ».</li>
+      </ol>
+      <p class="note">Modèle conseillé : <code>gpt-5.4-mini</code>. Une analyse coûte de l'ordre du centime.</p>
+      <a class="btn" href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">Créer une clé OpenAI ↗</a>
+    </div>
+    <div class="card prov">
+      <span class="tag paid">PAYANT</span>
+      <h3>Anthropic (Claude API)</h3>
+      <ol>
+        <li>Connectez-vous à la console Anthropic (compte distinct de l'abonnement Claude).</li>
+        <li>Ajoutez du crédit dans la facturation.</li>
+        <li>« API Keys », puis « Create Key ».</li>
+      </ol>
+      <p class="note">Modèle conseillé : <code>claude-haiku-5-5</code>. Inutile dans l'app Claude, où l'analyse est déjà incluse.</p>
+      <a class="btn" href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">Créer une clé Claude ↗</a>
+    </div>
+    <div class="card prov">
+      <span class="tag paid">PAYANT</span>
+      <h3>DeepSeek</h3>
+      <ol>
+        <li>Créez un compte sur la plateforme DeepSeek.</li>
+        <li>Rechargez un petit montant.</li>
+        <li>« API keys », puis « Create new API key ».</li>
+      </ol>
+      <p class="note">Très bon marché. Modèle conseillé : <code>deepseek-chat</code>.</p>
+      <a class="btn" href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener">Créer une clé DeepSeek ↗</a>
+    </div>
+  </div>
+
+  <h2>Votre clé reste chez vous</h2>
+  <div class="card">
+    <ul class="safe">
+      <li>La clé est enregistrée <b>uniquement dans votre navigateur</b>. Elle n'est envoyée qu'au fournisseur choisi, jamais au Coin d'Alex ni à GitHub.</li>
+      <li>Ne la partagez pas : elle permet d'utiliser votre compte. En cas de doute, supprimez-la chez le fournisseur et créez-en une nouvelle.</li>
+      <li>Chez les fournisseurs payants, fixez une <b>limite de dépense</b> mensuelle dans leurs réglages de facturation.</li>
+      <li>Sur un autre appareil (téléphone, tablette), collez la clé une fois dans ⚙️ : chaque navigateur garde la sienne.</li>
+    </ul>
+  </div>
+
+  <h2>En cas d'erreur</h2>
+  <div class="card scroll">
+    <table>
+      <thead><tr><th>Message</th><th>Que faire</th></tr></thead>
+      <tbody>
+        <tr><td>Clé refusée</td><td>La clé est mal copiée ou supprimée : recollez-la sans espace dans ⚙️. Chez Mistral, vérifiez qu'une offre est bien activée.</td></tr>
+        <tr><td>Limite atteinte</td><td>Le quota gratuit est épuisé pour le moment : attendez quelques minutes ou passez à un autre fournisseur dans ⚙️.</td></tr>
+        <tr><td>Crédit épuisé</td><td>Rechargez votre compte chez le fournisseur, ou choisissez une IA gratuite.</td></tr>
+        <tr><td>Modèle introuvable</td><td>Videz le champ « Modèle » dans ⚙️ pour revenir au modèle conseillé. Pour Gemini, l'app bascule seule sur le modèle actuel.</td></tr>
+        <tr><td>Réponse non exploitable</td><td>Relancez l'analyse ; si ça se répète, essayez un autre modèle ou fournisseur.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tip" style="margin-top:20px"><span>💡</span><span><b>Le plus simple :</b> ouvrez Le coin d'Alex depuis l'app Claude. L'analyse y passe par Claude, sans clé ni réglage.</span></div>
+
+  <footer>Le coin d'Alex — projet personnel. Les offres et quotas des fournisseurs peuvent changer : référez-vous à leur site.</footer>
+</div>
+</body>
+</html>

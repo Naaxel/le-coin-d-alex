@@ -8,7 +8,7 @@ App web musicale (projet personnel d'Alex) pour guitaristes et bassistes : analy
 - **Accordeur** : détection par le micro, guitare et basse, accordages alternatifs, La de référence réglable.
 
 Ouvrez `index.html` via GitHub Pages (https) pour que le micro de l'accordeur fonctionne.
-Hors de Claude, l'analyse de nouveaux morceaux demande une clé API Gemini (⚙️ dans la barre de recherche).
+Hors de Claude, l'analyse de nouveaux morceaux utilise l'IA de votre choix (Gemini, Mistral, Groq, OpenRouter, OpenAI, Claude API, DeepSeek) avec votre clé : voir le [tuto](tuto-ia.html).
 
 ## Crédits sons
 - Batterie : Virtuosity Drums © Versilian Studios, licence CC0 (domaine public).
