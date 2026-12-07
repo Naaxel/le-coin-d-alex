@@ -1,0 +1,19 @@
+# Le coin d'Alex
+
+App web musicale (projet personnel d'Alex) pour guitaristes et bassistes : analyseur de morceaux, backing track, métronome et accordeur.
+
+- **Analyseur** : grilles d'accords, gammes, histoire du morceau et presets Fender Tone Master Pro.
+- **Backing Track** : batterie acoustique, basse et guitare rythmique sur la grille, accord en cours mis en évidence.
+- **Métronome** : accents, subdivisions, accélérateur, mesures muettes, polyrythme, préréglages.
+- **Accordeur** : détection par le micro, guitare et basse, accordages alternatifs, La de référence réglable.
+
+Ouvrez `index.html` via GitHub Pages (https) pour que le micro de l'accordeur fonctionne.
+Hors de Claude, l'analyse de nouveaux morceaux demande une clé API Gemini (⚙️ dans la barre de recherche).
+
+## Crédits sons
+- Batterie : Virtuosity Drums © Versilian Studios, licence CC0 (domaine public).
+- Guitare, basse et kit de secours : Fluid (R3) SoundFont © Frank Wen, licence MIT ; conversion MIDI.js par Benjamin Gleitzman (midi-js-soundfonts), licence CC BY 3.0.
+
+## Mentions
+Projet personnel non affilié à Fender, Marshall, Vox, Mesa/Boogie, Roland ou EVH. Les noms de marques et de modèles sont cités uniquement pour décrire des réglages.
+Les grilles d'accords sont indicatives ; aucune parole ni partition protégée n'est incluse.
