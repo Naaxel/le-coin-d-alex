@@ -2056,9 +2056,11 @@ const PURPLE_RAIN = {
 
 let song = null;
 const UI = { tab: 'theory', scaleIdx: 0, display: 'notes' };
+const GEMINI_DEFAULT = 'gemini-3.5-flash-lite';
 const settings = {
   apiKey: store.get('st_gemini_key', ''),
-  model: store.get('st_gemini_model', 'gemini-2.5-flash'),
+  // Les anciens modèles Gemini (1.x, 2.x) ne sont plus servis : on bascule sur le modèle actuel
+  model: (m => (!m || /^gemini-[12]\./.test(m)) ? GEMINI_DEFAULT : m)(store.get('st_gemini_model', '')),
   drumEngine: store.get('st_drum_engine', 'auto')
 };
 
@@ -2470,8 +2472,8 @@ async function fetchSongClaude(query, ai) {
     throw new Error((e && e.message) || 'Erreur pendant l\'analyse par Claude.');
   }
 }
-async function fetchSong(query) {
-  const model = settings.model || 'gemini-2.5-flash';
+async function fetchSong(query, retried = false) {
+  const model = settings.model || GEMINI_DEFAULT;
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
   const res = await fetch(url, {
     method: 'POST',
@@ -2479,9 +2481,16 @@ async function fetchSong(query) {
     body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: buildPrompt(query) }] }], generationConfig: { temperature: 0.4, responseMimeType: 'application/json' } })
   });
   if (!res.ok) {
-    let msg = `Erreur API (${res.status})`;
-    try { const j = await res.json(); if (j.error?.message) msg += ' : ' + j.error.message; } catch (e) {}
-    throw new Error(msg);
+    let apiMsg = '';
+    try { const j = await res.json(); apiMsg = j.error?.message || ''; } catch (e) {}
+    // Modèle retiré : Google indique son remplaçant (« use models/xxx ») → on le prend et on réessaie une fois
+    const next = (/use\s+models\/([\w.-]+)/i.exec(apiMsg) || [])[1] || (res.status === 404 && model !== GEMINI_DEFAULT ? GEMINI_DEFAULT : '');
+    if (!retried && next && next !== model) {
+      settings.model = next; store.set('st_gemini_model', next);
+      toast(`Modèle Gemini mis à jour : ${next}`);
+      return fetchSong(query, true);
+    }
+    throw new Error(`Erreur API (${res.status})${apiMsg ? ' : ' + apiMsg : ''}`);
   }
   const data = await res.json();
   const text = (data.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
@@ -2572,7 +2581,7 @@ function bind() {
   $('#settingsModal').addEventListener('click', e => { if (e.target.id === 'settingsModal') closeSettings(); });
   $('#settingsSave').onclick = () => {
     settings.apiKey = $('#apiKeyInput').value.trim();
-    settings.model = $('#modelInput').value.trim() || 'gemini-2.5-flash';
+    settings.model = $('#modelInput').value.trim() || GEMINI_DEFAULT;
     settings.drumEngine = $('#drumEngineInput').value;
     store.set('st_gemini_key', settings.apiKey); store.set('st_gemini_model', settings.model); store.set('st_drum_engine', settings.drumEngine);
     closeSettings(); refreshAiBadge(); toast('Réglages enregistrés');
