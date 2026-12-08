@@ -3,7 +3,7 @@
   "short_name": "Coin d'Alex",
   "description": "Analyseur de morceaux, backing track, métronome et accordeur pour guitare et basse.",
   "id": "./",
-  "start_url": "./",
+  "start_url": "./#accordeur",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",

@@ -175,10 +175,10 @@
       </button>
 
       <nav class="hidden sm:flex p-1 rounded-xl bg-black/50 border border-white/10" aria-label="Sections">
+        <a href="#accordeur" data-view="tuner" class="view-btn"><i data-lucide="audio-lines" class="w-4 h-4"></i>Accordeur</a>
         <a href="#analyseur" data-view="analyzer" class="view-btn"><i data-lucide="list-music" class="w-4 h-4"></i>Analyseur</a>
         <a href="#backing" data-view="backing" class="view-btn"><i data-lucide="drum" class="w-4 h-4"></i>Backing Track</a>
         <a href="#metronome" data-view="metro" class="view-btn"><i data-lucide="gauge" class="w-4 h-4"></i>Métronome</a>
-        <a href="#accordeur" data-view="tuner" class="view-btn"><i data-lucide="audio-lines" class="w-4 h-4"></i>Accordeur</a>
         <a href="#piano" data-view="piano" class="view-btn"><i data-lucide="piano" class="w-4 h-4"></i>Piano</a>
         <a href="#credits" data-view="credits" class="view-btn"><i data-lucide="info" class="w-4 h-4"></i>Crédits</a>
       </nav>
@@ -269,11 +269,9 @@
             <canvas id="mRuler" class="absolute inset-0 w-full h-full" style="-webkit-mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent);mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent)"></canvas>
             <div class="absolute top-0 bottom-0 left-1/2 w-0.5 -ml-px bg-red-500" style="box-shadow:0 0 12px rgba(239,68,68,.9)"></div>
           </div>
-          <p class="relative text-center text-[11px] text-white/35 mt-1.5">Glissez sur la règle ou sur le chiffre : vers la droite ou le haut pour accélérer</p>
 
           <div id="mClickPanel">
             <div id="mBeats" class="relative flex flex-wrap justify-center gap-2 mt-6"></div>
-            <p class="relative text-center text-[12px] text-white/40 mt-2">Touchez un temps pour changer son accent : accent → normal → faible → muet</p>
           </div>
           <div id="mDrumPanel" class="hidden relative mt-6">
             <div class="text-xs font-semibold text-white/50 uppercase tracking-wider mb-2">Rythme</div>
@@ -290,7 +288,7 @@
           </div>
 
           <div class="relative grid grid-cols-2 gap-2 sm:gap-3 mt-6">
-            <button id="mTap" class="tap-pad h-20 rounded-2xl border border-white/15 bg-white/5 hover:bg-white/10 font-bold flex flex-col items-center justify-center gap-0.5 transition" style="touch-action:manipulation"><span class="flex items-center gap-2 text-base"><i data-lucide="hand" class="w-5 h-5"></i>Tap tempo</span><span id="mTapInfo" class="mono text-[11px] text-white/45 font-medium">tapez au moins 2 fois</span></button>
+            <button id="mTap" class="tap-pad h-20 rounded-2xl border border-white/15 bg-white/5 hover:bg-white/10 font-bold flex flex-col items-center justify-center gap-0.5 transition" style="touch-action:manipulation"><span class="flex items-center gap-2 text-base"><i data-lucide="hand" class="w-5 h-5"></i>Tap tempo</span></button>
             <button id="mPlay" class="h-20 rounded-2xl bg-gradient-to-r from-red-600 to-rose-600 text-white font-bold flex items-center justify-center gap-2 shadow-lg shadow-red-900/40 active:scale-[.97] transition"></button>
           </div>
         </div>
@@ -348,28 +346,6 @@
             <label class="text-xs text-white/50">Pas (BPM)<input id="mTrainStep" type="number" min="1" max="20" class="inp mt-1"></label>
             <label class="text-xs text-white/50">Toutes les (mesures)<input id="mTrainEvery" type="number" min="1" max="64" class="inp mt-1"></label>
           </div>
-        </div>
-
-        <div class="card p-5">
-          <div class="flex items-center justify-between mb-1">
-            <h3 class="font-bold flex items-center gap-2"><i data-lucide="volume-x" class="w-4 h-4 text-red-500"></i>Mesures muettes</h3>
-            <input id="mGapOn" type="checkbox" class="sw" aria-label="Activer les mesures muettes">
-          </div>
-          <p class="text-[12px] text-white/45 mb-3">Le clic se tait par moments : vérifiez que vous gardez le tempo seul.</p>
-          <div class="grid grid-cols-2 gap-2">
-            <label class="text-xs text-white/50">Mesures jouées<input id="mGapPlay" type="number" min="1" max="16" class="inp mt-1"></label>
-            <label class="text-xs text-white/50">Mesures muettes<input id="mGapMute" type="number" min="1" max="16" class="inp mt-1"></label>
-          </div>
-        </div>
-
-        <div class="card p-5">
-          <div class="flex items-center justify-between mb-1">
-            <h3 class="font-bold flex items-center gap-2"><i data-lucide="git-merge" class="w-4 h-4 text-red-500"></i>Polyrythme</h3>
-            <input id="mPolyOn" type="checkbox" class="sw" aria-label="Activer le polyrythme">
-          </div>
-          <p class="text-[12px] text-white/45 mb-3">Une seconde pulsion régulière sur toute la mesure, avec un timbre différent.</p>
-          <label class="text-xs text-white/50">Pulsations par mesure
-            <div class="flex items-center gap-3 mt-1"><input id="mPolyN" type="range" min="2" max="9" class="flex-1"><b id="mPolyLabel" class="mono text-sm text-white whitespace-nowrap"></b></div></label>
         </div>
 
         <div class="card p-5">
@@ -720,10 +696,10 @@
   <!-- Navigation basse (téléphone) -->
   <nav id="bottomNav" class="sm:hidden fixed bottom-0 inset-x-0 z-50 border-t border-white/10 bg-[#0d0d11]/95 backdrop-blur-xl" style="padding-bottom:env(safe-area-inset-bottom)" aria-label="Sections">
     <div class="grid grid-cols-6">
+      <a href="#accordeur" data-view="tuner" class="bnav"><i data-lucide="audio-lines"></i><span>Accordeur</span></a>
       <a href="#analyseur" data-view="analyzer" class="bnav"><i data-lucide="list-music"></i><span>Analyseur</span></a>
       <a href="#backing" data-view="backing" class="bnav"><i data-lucide="drum"></i><span>Backing</span></a>
       <a href="#metronome" data-view="metro" class="bnav"><i data-lucide="gauge"></i><span>Métronome</span></a>
-      <a href="#accordeur" data-view="tuner" class="bnav"><i data-lucide="audio-lines"></i><span>Accordeur</span></a>
       <a href="#piano" data-view="piano" class="bnav"><i data-lucide="piano"></i><span>Piano</span></a>
       <a href="#credits" data-view="credits" class="bnav"><i data-lucide="info"></i><span>Crédits</span></a>
     </div>
@@ -1378,6 +1354,7 @@ const M = Object.assign(structuredCloneSafe(METRO_DEFAULTS), METRO_STATE, {
 if (!Array.isArray(M.accents) || M.accents.length !== M.num) M.accents = defaultAccents(M.num, M.den);
 M.drum = Object.assign({ style: 'basic', res: 4, lanes: null }, M.drum || {});
 M.stepVis = [];
+M.gap.on = false; M.poly.on = false; // fonctions retirées de l'interface
 function structuredCloneSafe(o) { return JSON.parse(JSON.stringify(o)); }
 function loadMetroState() {
   try { const s = JSON.parse(store.get('st_metro', '{}')); return s && typeof s === 'object' ? s : {}; } catch (e) { return {}; }
@@ -1622,7 +1599,7 @@ async function keepAwake(on) {
     if (on && !wakeLock && navigator.wakeLock) {
       wakeLock = await navigator.wakeLock.request('screen');
       wakeLock.addEventListener('release', () => { wakeLock = null; });
-    } else if (!on && wakeLock && !M.running && !BT.running) { const w = wakeLock; wakeLock = null; await w.release(); }
+    } // l'écran reste allumé tant que l'app est ouverte (le navigateur relâche seul quand elle passe en arrière-plan)
   } catch (e) { wakeLock = null; }
 }
 
@@ -1714,8 +1691,6 @@ function tap() {
     setBpm(60000 / iv);
   }
   const b = $('#mTap'); b.classList.add('hit'); clearTimeout(tap.t); tap.t = setTimeout(() => b.classList.remove('hit'), 110);
-  const info = $('#mTapInfo'); if (info) info.textContent = M.taps.length >= 2 ? `${M.bpm} BPM · ${M.taps.length} taps` : 'continuez à taper…';
-  clearTimeout(tap.r); tap.r = setTimeout(() => { if (info) info.textContent = 'tapez au moins 2 fois'; }, 2500);
   try { navigator.vibrate && navigator.vibrate(8); } catch (e) {}
 }
 
@@ -1737,8 +1712,6 @@ function renderMetroUI() {
   $('#mSound').innerHTML = Object.entries(CLICK_SOUNDS).map(([k, n]) => `<option value="${k}" ${k === M.sound ? 'selected' : ''}>${n}</option>`).join('');
   [['mVolBeat', 'beat'], ['mVolSub', 'sub'], ['mVolPoly', 'poly']].forEach(([id, k]) => { $('#' + id).value = Math.round(M.vols[k] * 100); $('#' + id + 'L').textContent = Math.round(M.vols[k] * 100) + '%'; });
   $('#mTrainOn').checked = M.trainer.on; $('#mTrainFrom').value = M.trainer.from; $('#mTrainTo').value = M.trainer.to; $('#mTrainStep').value = M.trainer.step; $('#mTrainEvery').value = M.trainer.every;
-  $('#mGapOn').checked = M.gap.on; $('#mGapPlay').value = M.gap.play; $('#mGapMute').value = M.gap.mute;
-  $('#mPolyOn').checked = M.poly.on; $('#mPolyN').value = M.poly.n; $('#mPolyLabel').textContent = `${M.poly.n} contre ${M.num}`;
   $('#mCountIn').value = String(M.countIn); $('#mTimerMin').value = M.timerMin || ''; $('#mFlashOn').checked = !!M.flash;
   renderBeats(); setMode(M.mode); renderPresets(); icons();
 }
@@ -1864,11 +1837,6 @@ function bindMetro() {
   num('mTrainTo', 40, 240, v => (M.trainer.to = v));
   num('mTrainStep', 1, 20, v => (M.trainer.step = v));
   num('mTrainEvery', 1, 64, v => (M.trainer.every = v));
-  $('#mGapOn').addEventListener('change', e => { M.gap.on = e.target.checked; saveMetro(); });
-  num('mGapPlay', 1, 16, v => (M.gap.play = v));
-  num('mGapMute', 1, 16, v => (M.gap.mute = v));
-  $('#mPolyOn').addEventListener('change', e => { M.poly.on = e.target.checked; saveMetro(); });
-  $('#mPolyN').addEventListener('input', e => { M.poly.n = Number(e.target.value); $('#mPolyLabel').textContent = `${M.poly.n} contre ${M.num}`; saveMetro(); });
   $('#mCountIn').addEventListener('change', e => { M.countIn = Number(e.target.value); saveMetro(); });
   num('mTimerMin', 0, 180, v => (M.timerMin = v));
   $('#mFlashOn').addEventListener('change', e => { M.flash = e.target.checked; saveMetro(); });
@@ -2434,7 +2402,7 @@ function setView(v) {
   $('#rack').classList.toggle('hidden', v !== 'analyzer');
   if (v !== 'analyzer') hideTooltip();
 }
-const routeFromHash = () => setView({ '#backing': 'backing', '#metronome': 'metro', '#accordeur': 'tuner', '#piano': 'piano', '#credits': 'credits' }[location.hash] || 'analyzer');
+const routeFromHash = () => setView({ '#backing': 'backing', '#metronome': 'metro', '#accordeur': 'tuner', '#piano': 'piano', '#credits': 'credits' }[location.hash] || (location.hash === '#analyseur' ? 'analyzer' : 'tuner'));
 const VIEW_HASH = { analyzer: '#analyseur', backing: '#backing', metro: '#metronome', tuner: '#accordeur', piano: '#piano', credits: '#credits' };
 // Navigation immédiate au toucher (l'adresse suit, pour garder les liens)
 document.addEventListener('click', e => {
@@ -2640,31 +2608,35 @@ function renderSong() {
       ${infoCard('guitar', 'Accordage', esc(s.tuning), `<a href="#accordeur" data-tune-song class="inline-flex items-center gap-1 text-red-300 hover:text-red-200 font-semibold">Ouvrir l'accordeur →</a>`)}
     </div>
 
-    <div class="mt-6 p-1 rounded-2xl bg-[#0d0d11] border border-white/10 grid grid-cols-3 gap-1" role="tablist">
+    <div class="mt-6 p-1 rounded-2xl bg-[#0d0d11] border border-white/10 grid grid-cols-4 gap-1" role="tablist">
       ${tabBtn('theory', 'list-music', 'Théorie & Accords', 'Accords')}
       ${tabBtn('scales', 'sliders-horizontal', 'Gammes & Impro', 'Gammes')}
+      ${tabBtn('tone', 'cable', 'Son de guitare', 'Son')}
       ${tabBtn('history', 'book-open', 'Histoire & Coulisses', 'Histoire')}
     </div>
 
     <div id="panel-theory" class="tab-panel mt-4 space-y-4">
       ${s.sections.length ? s.sections.map((sec, i) => sectionCard(sec, i)).join('') : '<div class="card p-6 text-white/50">Aucune grille disponible.</div>'}
       <p class="text-[11px] text-white/35 px-1 flex items-center gap-1.5"><i data-lucide="info" class="w-3.5 h-3.5"></i>Survolez (ou touchez) un accord pour son diagramme. Grilles générées par IA : à confronter aux tablatures.</p>
-      <div class="grid md:grid-cols-2 gap-4">
+      <div class="grid gap-4">
         <div class="card p-5 sm:p-6">
           <h3 class="font-bold flex items-center gap-2 mb-3"><i data-lucide="palette" class="w-4 h-4 text-red-500"></i>Couleurs Harmoniques & Voicings</h3>
           <div class="prose-studio text-sm">${paragraphs(s.harmony)}</div>
           ${s.voicings.length ? `<ul class="mt-3 space-y-2">${s.voicings.map(v => `<li class="flex gap-2 text-sm text-white/75"><span class="mt-2 w-1.5 h-1.5 rounded-full bg-red-500 shrink-0"></span><span>${esc(v)}</span></li>`).join('')}</ul>` : ''}
         </div>
-        <div class="card p-5 sm:p-6">
-          <h3 class="font-bold flex items-center gap-2 mb-3"><i data-lucide="cable" class="w-4 h-4 text-red-500"></i>Chaîne d'Effets & Son Guitare</h3>
-          <ol class="space-y-2.5">${s.effects.map((e, i) => `<li class="flex gap-3 text-sm text-white/75"><span class="mono text-[11px] w-6 h-6 rounded-md bg-red-600/15 text-red-300 border border-red-500/25 grid place-items-center shrink-0">${i + 1}</span><span class="pt-0.5">${esc(e)}</span></li>`).join('') || '<li class="text-white/50 text-sm">—</li>'}</ol>
-        </div>
       </div>
-      ${tmpCard(s)}
       <div class="grid sm:grid-cols-2 gap-4">
         ${resourceCard(tuto, 'circle-play', 'Tutoriel Guitare YouTube', 'Leçons vidéo pour apprendre le morceau')}
         ${resourceCard(ug, 'file-music', 'Tabs & Grilles Ultimate Guitar', 'Tablatures et grilles de la communauté')}
       </div>
+    </div>
+
+    <div id="panel-tone" class="tab-panel mt-4 space-y-4 hidden">
+        <div class="card p-5 sm:p-6">
+          <h3 class="font-bold flex items-center gap-2 mb-3"><i data-lucide="cable" class="w-4 h-4 text-red-500"></i>Chaîne d'Effets & Son Guitare</h3>
+          <ol class="space-y-2.5">${s.effects.map((e, i) => `<li class="flex gap-3 text-sm text-white/75"><span class="mono text-[11px] w-6 h-6 rounded-md bg-red-600/15 text-red-300 border border-red-500/25 grid place-items-center shrink-0">${i + 1}</span><span class="pt-0.5">${esc(e)}</span></li>`).join('') || '<li class="text-white/50 text-sm">—</li>'}</ol>
+        </div>
+      ${tmpCard(s) || '<div class="card p-5 text-sm text-white/50">Pas de preset Tone Master Pro pour ce morceau : relancez l\'analyse pour en obtenir.</div>'}
     </div>
 
     <div id="panel-scales" class="tab-panel mt-4 space-y-4 hidden">
@@ -3162,8 +3134,10 @@ function bind() {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) return;
     unlockAudio();
-    if (M.running || BT.running) keepAwake(true);
+    keepAwake(true);
   });
+  document.addEventListener('pointerdown', () => { if (!wakeLock) keepAwake(true); }, true);
+  keepAwake(true);
   let lastPointer = 'mouse';
   document.addEventListener('pointerdown', e => { lastPointer = e.pointerType; }, true);
 
