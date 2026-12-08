@@ -11,6 +11,16 @@ App web musicale (projet personnel d'Alex) pour guitaristes et bassistes : analy
 Ouvrez `index.html` via GitHub Pages (https) pour que le micro de l'accordeur fonctionne.
 Hors de Claude, l'analyse de nouveaux morceaux utilise l'IA de votre choix (Gemini, Mistral, Groq, OpenRouter, OpenAI, Claude API, DeepSeek) avec votre clé : voir le [tuto](tuto-ia.html).
 
+
+## Nouveautés
+
+- **Analyseur** : le Backing Track est un onglet de l'Analyseur ; transposition et capodastre ; grille modifiable ; partage d'un morceau par lien.
+- **Setlist** : tous les morceaux analysés sont gardés ; listes de concert ; **mode Scène** plein écran (grilles géantes qui avancent au tempo, pédalier Bluetooth et glissement du doigt pour changer de morceau).
+- **Backing Track** : accélération progressive à chaque tour ; avec un clavier MIDI, l'app vérifie les accords joués.
+- **Guitare** : dictionnaire d'accords (plusieurs positions, vérification au micro), entraînement de l'oreille, changements d'accords chronométrés avec historique.
+- **Piano** : leçons main gauche et rythmes d'accompagnement.
+- **Réglages** : sauvegarde exportable/importable et téléchargement complet pour le hors-ligne.
+
 ## Crédits sons
 - Batterie : Virtuosity Drums © Versilian Studios, licence CC0 (domaine public).
 - Guitare, basse et kit de secours : Fluid (R3) SoundFont © Frank Wen, licence MIT ; conversion MIDI.js par Benjamin Gleitzman (midi-js-soundfonts), licence CC BY 3.0.
