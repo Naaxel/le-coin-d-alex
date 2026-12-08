@@ -4623,9 +4623,16 @@ async function playPattern(id) {
 function bkExport() {
   const out = { app: 'le-coin-d-alex', v: 1, at: new Date().toISOString(), data: {} };
   for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('st_') && !k.startsWith('st_key_') && k !== 'st_gemini_key') out.data[k] = localStorage.getItem(k); }
+  const filename = `coin-alex-sauvegarde-${new Date().toISOString().slice(0, 10)}.json`;
+  if (window.claude && window.claude.use) {
+    // Dans l'app Claude, les téléchargements passent par le service dédié
+    window.claude.use('downloads').then(dl => dl ? dl.save({ filename, data: JSON.stringify(out) }) : Promise.reject())
+      .then(() => toast('Sauvegarde exportée')).catch(() => toast("Export refusé ou indisponible ici : utilise la version en ligne"));
+    return;
+  }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify(out)], { type: 'application/json' }));
-  a.download = `coin-alex-sauvegarde-${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = filename;
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
   toast('Sauvegarde exportée');
 }
