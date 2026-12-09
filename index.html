@@ -763,7 +763,7 @@
           <ul class="space-y-2.5 text-sm text-white/75">
             <li><b class="text-white">Idée et cahier des charges :</b> Alex</li>
             <li><b class="text-white">Développement :</b> réalisé avec Claude (Anthropic)</li>
-            <li><b class="text-white">Analyse des morceaux :</b> Claude dans l'app Claude ; sur la version en ligne, l'IA de votre choix (Gemini, Mistral, Groq, OpenRouter, OpenAI, Claude API ou DeepSeek) avec votre clé — <a class="cr-link" href="https://naaxel.github.io/le-coin-d-alex/tuto-ia.html" target="_blank" rel="noopener">tuto</a></li>
+            <li><b class="text-white">Analyse des morceaux :</b> l'IA de votre choix (Gemini, Mistral, Groq, OpenRouter, OpenAI, Claude API ou DeepSeek) avec votre clé — <a class="cr-link" href="https://naaxel.github.io/le-coin-d-alex/tuto-ia.html" target="_blank" rel="noopener">tuto</a></li>
           </ul>
         </div>
         <div class="card p-5 sm:p-6">
@@ -4070,7 +4070,7 @@ async function trainVerify() {
     trainFail(d ? `✗ Tu joues ${esc(chordSym(d.pc, d.type))}. Réessaie !` : `✗ Ce ne sont pas les bonnes notes (${esc([...new Set(hm.map(midiLabel))].join(' · '))}).`);
     return;
   }
-  try { const fp = document.permissionsPolicy || document.featurePolicy; if (fp && fp.allowsFeature && !fp.allowsFeature('microphone')) { trainFail("Le micro est bloqué dans l'app Claude : joue sur ton clavier MIDI ou à l'écran, ou affiche la solution pour valider toi-même."); return; } } catch (e) {}
+  try { const fp = document.permissionsPolicy || document.featurePolicy; if (fp && fp.allowsFeature && !fp.allowsFeature('microphone')) { trainFail("Le micro est bloqué : autorise-le dans le navigateur, ou joue sur ton clavier MIDI ou à l'écran, ou affiche la solution."); return; } } catch (e) {}
   const btn = $('#pTCheck');
   btn.disabled = true; btn.innerHTML = '<span class="w-2.5 h-2.5 rounded-full bg-white animate-pulse"></span>Joue et laisse sonner…';
   try {
@@ -4083,7 +4083,7 @@ async function trainVerify() {
     if (inT && outE < inE * 0.75) trainSuccess("✓ J'entends le bon accord !");
     else trainFail(`✗ J'entends plutôt ${esc(top.map(pc => rootLabel(pc)).join(' · '))}. Réessaie ou affiche la solution.`);
   } catch (e) {
-    trainFail(window.claude ? "Le micro est bloqué dans l'app Claude : joue sur ton clavier MIDI ou à l'écran, ou affiche la solution pour valider toi-même." : "Micro indisponible : autorise-le, ou affiche la solution pour valider toi-même.");
+    trainFail(window.claude ? "Le micro est bloqué : autorise-le dans le navigateur, ou joue sur ton clavier MIDI ou à l'écran, ou affiche la solution." : "Micro indisponible : autorise-le, ou affiche la solution pour valider toi-même.");
   } finally {
     btn.disabled = false; btn.innerHTML = '<i data-lucide="check-circle" class="w-4 h-4"></i>Vérifier'; icons();
   }
@@ -4480,7 +4480,7 @@ function chromaVerdict(chroma, target) {
 }
 async function guitarMic() {
   const fp = document.permissionsPolicy || document.featurePolicy, fb = $('#gFeed');
-  if (fp && fp.allowsFeature && !fp.allowsFeature('microphone')) { fb.innerHTML = '<span class="text-amber-300">Le micro est bloqué dans l\'app Claude : utilise la version en ligne pour cette vérification.</span>'; return; }
+  if (fp && fp.allowsFeature && !fp.allowsFeature('microphone')) { fb.innerHTML = '<span class="text-amber-300">Le micro est bloqué : autorise-le dans le navigateur (icône à gauche de l\'adresse).</span>'; return; }
   const btn = $('#gMic'); btn.disabled = true; btn.textContent = 'Gratte et laisse sonner…';
   try {
     const ch = await listenChroma(2000);
