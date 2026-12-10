@@ -5078,7 +5078,6 @@ function fbLoad() {
     AC.auth = firebase.auth(); AC.db = firebase.firestore();
     try { AC.db.enablePersistence({ synchronizeTabs: true }).catch(() => {}); } catch (e) {}
     AC.auth.languageCode = 'fr';
-    AC.auth.getRedirectResult().catch(e => acctError(e));
     AC.auth.onAuthStateChanged(u => { AC.user = u; AC.ready = true; acctWatch(); });
   });
   return AC.loading;
@@ -5093,8 +5092,12 @@ function acctError(e) {
 }
 async function acctGoogle() {
   const p = new firebase.auth.GoogleAuthProvider();
+  // Fenêtre de connexion (la redirection ne marche pas entre github.io et firebaseapp.com)
   try { await AC.auth.signInWithPopup(p); }
-  catch (e) { if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/cancelled-popup-request'].includes(e.code)) AC.auth.signInWithRedirect(p); else acctError(e); }
+  catch (e) {
+    if (e.code === 'auth/popup-blocked') { AC.msg = 'Ton navigateur a bloqué la fenêtre de connexion : autorise les fenêtres pop-up pour ce site, ou connecte-toi avec ton e-mail.'; renderAcct(); }
+    else if (e.code !== 'auth/cancelled-popup-request') acctError(e);
+  }
 }
 async function acctEmail(create) {
   const email = $('#acEmail').value.trim(), pw = $('#acPw').value, name = ($('#acName') || {}).value;
