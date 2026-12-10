@@ -667,6 +667,7 @@
         <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Setlist</h2>
         <button id="slStage" class="h-11 px-5 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 text-white font-bold text-sm flex items-center gap-2"><i data-lucide="presentation" class="w-4 h-4"></i>Mode scène</button>
       </div>
+      <div id="acctCard" class="hidden card p-4 sm:p-5 mb-3"></div>
       <div class="card p-3.5 mb-3 flex flex-wrap items-center gap-2">
         <select id="slSelect" class="inp flex-1 min-w-[160px]" aria-label="Setlist"></select>
         <button id="slNew" class="chip-btn sm">+ Nouvelle</button>
@@ -5057,6 +5058,160 @@ async function analyzeAudioFile(file) {
   }
 }
 
+
+/* =====================================================================
+   COMPTES ET GROUPES (Firebase : Google ou e-mail + mot de passe)
+   La configuration est vide tant que le projet Firebase n'est pas créé :
+   l'interface reste alors cachée.
+   ===================================================================== */
+const FIREBASE_CONFIG = null; // { apiKey, authDomain, projectId, appId } — à remplir à la création du projet
+const FB_VER = '10.14.1';
+const AC = { ready: false, user: null, bands: [], cur: store.get('st_band', ''), mode: 'choice', msg: '', unsub: null };
+function fbLoad() {
+  if (AC.loading) return AC.loading;
+  const add = s => new Promise((ok, ko) => { const e = document.createElement('script'); e.src = `https://www.gstatic.com/firebasejs/${FB_VER}/${s}`; e.onload = ok; e.onerror = ko; document.head.appendChild(e); });
+  AC.loading = add('firebase-app-compat.js').then(() => Promise.all([add('firebase-auth-compat.js'), add('firebase-firestore-compat.js')])).then(() => {
+    firebase.initializeApp(FIREBASE_CONFIG);
+    AC.auth = firebase.auth(); AC.db = firebase.firestore();
+    try { AC.db.enablePersistence({ synchronizeTabs: true }).catch(() => {}); } catch (e) {}
+    AC.auth.languageCode = 'fr';
+    AC.auth.getRedirectResult().catch(e => acctError(e));
+    AC.auth.onAuthStateChanged(u => { AC.user = u; AC.ready = true; acctWatch(); });
+  });
+  return AC.loading;
+}
+const acctOk = () => AC.user && (AC.user.emailVerified || AC.user.providerData.some(p => p.providerId === 'google.com'));
+function acctError(e) {
+  const c = (e && e.code) || '';
+  AC.msg = ({ 'auth/invalid-email': 'Adresse e-mail invalide.', 'auth/email-already-in-use': 'Un compte existe déjà avec cette adresse : connecte-toi.', 'auth/weak-password': 'Mot de passe trop court (6 caractères minimum).',
+    'auth/invalid-credential': 'E-mail ou mot de passe incorrect.', 'auth/wrong-password': 'E-mail ou mot de passe incorrect.', 'auth/user-not-found': 'Aucun compte avec cette adresse.', 'auth/too-many-requests': 'Trop d\'essais : réessaie dans quelques minutes.',
+    'auth/popup-closed-by-user': '', 'auth/network-request-failed': 'Pas de connexion internet.' })[c] ?? 'Une erreur est survenue, réessaie.';
+  renderAcct();
+}
+async function acctGoogle() {
+  const p = new firebase.auth.GoogleAuthProvider();
+  try { await AC.auth.signInWithPopup(p); }
+  catch (e) { if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/cancelled-popup-request'].includes(e.code)) AC.auth.signInWithRedirect(p); else acctError(e); }
+}
+async function acctEmail(create) {
+  const email = $('#acEmail').value.trim(), pw = $('#acPw').value, name = ($('#acName') || {}).value;
+  try {
+    if (create) { const r = await AC.auth.createUserWithEmailAndPassword(email, pw); if (name) await r.user.updateProfile({ displayName: name.trim() }); await r.user.sendEmailVerification(); }
+    else await AC.auth.signInWithEmailAndPassword(email, pw);
+    AC.msg = '';
+  } catch (e) { acctError(e); }
+}
+/* Groupes : bands/{id} { name, members:[uid], admins:[uid], info:{uid:{n,p}}, invite } ; invites/{token} { band } */
+function acctWatch() {
+  if (AC.unsub) { AC.unsub(); AC.unsub = null; }
+  if (!acctOk()) { AC.bands = []; renderAcct(); return; }
+  AC.unsub = AC.db.collection('bands').where('members', 'array-contains', AC.user.uid).onSnapshot(s => {
+    AC.bands = s.docs.map(d => ({ id: d.id, ...d.data() }));
+    if (!AC.bands.find(b => b.id === AC.cur)) AC.cur = AC.bands[0] ? AC.bands[0].id : '';
+    store.set('st_band', AC.cur); renderAcct();
+  }, () => renderAcct());
+  acctJoinPending();
+}
+const me = () => ({ n: AC.user.displayName || (AC.user.email || '').split('@')[0], p: AC.user.photoURL || '' });
+async function acctCreateBand() {
+  const name = $('#acBand').value.trim(); if (!name) return;
+  const uid = AC.user.uid, ref = await AC.db.collection('bands').add({ name, members: [uid], admins: [uid], info: { [uid]: me() }, invite: null, created: Date.now() });
+  AC.cur = ref.id; store.set('st_band', AC.cur); toast(`Groupe « ${name} » créé`);
+}
+const bandCur = () => AC.bands.find(b => b.id === AC.cur);
+const isAdmin = b => b && b.admins.includes(AC.user.uid);
+async function acctInvite() {
+  const b = bandCur(); let t = b.invite;
+  if (!t) { t = Array.from(crypto.getRandomValues(new Uint8Array(12)), x => (x % 36).toString(36)).join(''); await AC.db.collection('invites').doc(t).set({ band: b.id }); await AC.db.collection('bands').doc(b.id).update({ invite: t }); }
+  const url = SITE_URL + '#rejoindre=' + t, text = `Rejoins « ${b.name} » sur Le coin d'Alex`;
+  try { if (navigator.share) { await navigator.share({ title: text, text, url }); return; } } catch (e) { if (e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(url); toast('Lien d\'invitation copié : envoie-le au groupe'); } catch (e) { window.prompt('Lien d\'invitation :', url); }
+}
+async function acctInviteOff() { const b = bandCur(); if (!b.invite) return; await AC.db.collection('invites').doc(b.invite).delete(); await AC.db.collection('bands').doc(b.id).update({ invite: null }); toast('Lien d\'invitation désactivé'); }
+async function acctJoinPending() {
+  const t = store.get('st_join', ''); if (!t || !acctOk()) return;
+  store.set('st_join', '');
+  try {
+    const inv = await AC.db.collection('invites').doc(t).get(); if (!inv.exists) { toast('Ce lien d\'invitation n\'est plus valable'); return; }
+    const id = inv.data().band, uid = AC.user.uid;
+    await AC.db.collection('bands').doc(id).update({ members: firebase.firestore.FieldValue.arrayUnion(uid), [`info.${uid}`]: me(), joinToken: t });
+    AC.cur = id; store.set('st_band', id); toast('Bienvenue dans le groupe !');
+  } catch (e) { toast('Impossible de rejoindre ce groupe'); }
+}
+async function acctMember(uid, act) {
+  const b = bandCur(), ref = AC.db.collection('bands').doc(b.id), FV = firebase.firestore.FieldValue;
+  if (act === 'rm') await ref.update({ members: FV.arrayRemove(uid), admins: FV.arrayRemove(uid) });
+  if (act === 'admin') await ref.update({ admins: FV.arrayUnion(uid) });
+  if (act === 'leave') { if (isAdmin(b) && b.admins.length === 1 && b.members.length > 1) { toast('Nomme d\'abord un autre admin'); return; } await ref.update({ members: FV.arrayRemove(AC.user.uid), admins: FV.arrayRemove(AC.user.uid) }); }
+}
+function renderAcct() {
+  const el = $('#acctCard'); if (!el || !FIREBASE_CONFIG) return;
+  el.classList.remove('hidden');
+  const msg = AC.msg ? `<p class="text-sm text-rose-300 mt-2">${esc(AC.msg)}</p>` : '';
+  const btn = (id, label, cls = 'bg-gradient-to-r from-red-600 to-rose-600 text-white font-bold') => `<button id="${id}" class="h-11 px-4 rounded-xl ${cls} text-sm w-full">${label}</button>`;
+  const ghost = 'border border-white/15 bg-white/5 font-semibold hover:bg-white/10';
+  if (!AC.ready) { el.innerHTML = '<p class="text-sm text-white/50">Connexion…</p>'; return; }
+  if (!AC.user) {
+    if (AC.mode === 'choice') el.innerHTML = `<h3 class="font-bold">Mon groupe</h3><p class="text-sm text-white/55 mt-1 mb-3">Connecte-toi pour partager le répertoire et les setlists avec ton groupe.</p>
+      <div class="grid gap-2 sm:grid-cols-2">${btn('acG', '<span class="inline-flex items-center gap-2"><b class="w-5 h-5 rounded-full bg-white text-[#4285f4] grid place-items-center text-xs">G</b>Continuer avec Google</span>', 'bg-white/90 text-black font-bold')}${btn('acE', 'Avec mon e-mail', ghost)}</div>${msg}`;
+    else el.innerHTML = `<h3 class="font-bold">${AC.mode === 'new' ? 'Créer un compte' : 'Se connecter'}</h3>
+      <div class="grid gap-2 mt-3">${AC.mode === 'new' ? '<input id="acName" class="inp" placeholder="Prénom (vu par le groupe)" autocomplete="given-name">' : ''}
+      <input id="acEmail" class="inp" type="email" placeholder="Adresse e-mail" autocomplete="email">
+      <input id="acPw" class="inp" type="password" placeholder="Mot de passe (6 caractères minimum)" autocomplete="${AC.mode === 'new' ? 'new-password' : 'current-password'}">
+      ${btn('acGo', AC.mode === 'new' ? 'Créer mon compte' : 'Se connecter')}</div>${msg}
+      <div class="flex flex-wrap justify-between gap-2 mt-3 text-xs"><button id="acSwap" class="text-red-300">${AC.mode === 'new' ? 'J\'ai déjà un compte' : 'Créer un compte'}</button>${AC.mode === 'login' ? '<button id="acForgot" class="text-white/50">Mot de passe oublié ?</button>' : ''}<button id="acBack" class="text-white/50">← Retour</button></div>`;
+    return;
+  }
+  if (!acctOk()) {
+    el.innerHTML = `<h3 class="font-bold">Valide ton adresse</h3><p class="text-sm text-white/60 mt-1">Un mail a été envoyé à <b>${esc(AC.user.email)}</b>. Clique sur le lien qu'il contient (regarde aussi dans les spams), puis reviens ici.</p>
+      <div class="grid sm:grid-cols-3 gap-2 mt-3">${btn('acChecked', 'C\'est fait')}${btn('acResend', 'Renvoyer le mail', ghost)}${btn('acOut', 'Se déconnecter', ghost)}</div>${msg}`;
+    return;
+  }
+  const b = bandCur(), adm = isAdmin(b), m = me();
+  const head = `<div class="flex items-center gap-3">${m.p ? `<img src="${esc(m.p)}" class="w-9 h-9 rounded-full" alt="" referrerpolicy="no-referrer">` : `<span class="w-9 h-9 rounded-full bg-red-600/30 grid place-items-center font-bold">${esc(m.n[0] || '?').toUpperCase()}</span>`}
+    <div class="min-w-0 flex-1"><div class="font-bold truncate">${esc(m.n)}</div><div class="text-[11px] text-white/45 truncate">${esc(AC.user.email || '')}</div></div><button id="acOut" class="text-xs text-white/50 hover:text-white">Déconnexion</button></div>`;
+  if (!b) {
+    el.innerHTML = `${head}<div class="mt-4"><h3 class="font-bold">Créer mon groupe</h3><div class="flex gap-2 mt-2"><input id="acBand" class="inp flex-1" placeholder="Nom du groupe"><button id="acMake" class="h-11 px-4 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 text-white font-bold text-sm">Créer</button></div>
+      <p class="text-xs text-white/45 mt-2">Pour rejoindre un groupe existant, ouvre simplement le lien d'invitation qu'on t'a envoyé.</p></div>`;
+    return;
+  }
+  const members = b.members.map(uid => { const i = (b.info || {})[uid] || { n: 'Membre' }; return `<li class="flex items-center gap-2 py-1.5">
+      ${i.p ? `<img src="${esc(i.p)}" class="w-7 h-7 rounded-full" alt="" referrerpolicy="no-referrer">` : `<span class="w-7 h-7 rounded-full bg-white/10 grid place-items-center text-xs font-bold">${esc((i.n || '?')[0]).toUpperCase()}</span>`}
+      <span class="flex-1 min-w-0 truncate text-sm">${esc(i.n)}${uid === AC.user.uid ? ' (toi)' : ''}</span>
+      ${b.admins.includes(uid) ? '<span class="text-[10px] mono text-amber-300 border border-amber-300/30 rounded px-1.5">admin</span>' : ''}
+      ${adm && uid !== AC.user.uid ? `${b.admins.includes(uid) ? '' : `<button data-acm="admin:${uid}" class="text-[11px] text-white/50 hover:text-white">Nommer admin</button>`}<button data-acm="rm:${uid}" class="text-[11px] text-rose-300/80 hover:text-rose-200 ml-2">Retirer</button>` : ''}</li>`; }).join('');
+  el.innerHTML = `${head}
+    <div class="flex items-center gap-2 mt-4">${AC.bands.length > 1 ? `<select id="acSel" class="inp flex-1">${AC.bands.map(x => `<option value="${x.id}" ${x.id === b.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` : `<h3 class="font-bold text-lg flex-1 truncate">${esc(b.name)}</h3>`}</div>
+    <ul class="mt-2 divide-y divide-white/5">${members}</ul>
+    <div class="flex flex-wrap gap-2 mt-3">${adm ? `<button id="acInv" class="h-10 px-4 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 text-white font-bold text-sm">Inviter des membres</button>${b.invite ? `<button id="acInvOff" class="h-10 px-3 rounded-xl ${ghost} text-xs">Désactiver le lien</button>` : ''}` : ''}
+      <button id="acLeave" class="h-10 px-3 rounded-xl ${ghost} text-xs">Quitter le groupe</button><button id="acNew" class="h-10 px-3 rounded-xl ${ghost} text-xs">+ Autre groupe</button></div>`;
+}
+function bindAcct() {
+  if (!FIREBASE_CONFIG) return;
+  const m = /^#rejoindre=([a-z0-9]+)$/.exec(location.hash);
+  if (m) { store.set('st_join', m[1]); try { history.replaceState(null, '', '#setlist'); } catch (e) {} setTimeout(() => setView('setlist'), 0); }
+  fbLoad().catch(() => { AC.ready = true; AC.msg = 'Connexion au service de comptes impossible.'; renderAcct(); });
+  $('#acctCard').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return; const id = b.id; AC.msg = '';
+    if (id === 'acG') acctGoogle();
+    else if (id === 'acE') { AC.mode = 'login'; renderAcct(); }
+    else if (id === 'acSwap') { AC.mode = AC.mode === 'new' ? 'login' : 'new'; renderAcct(); }
+    else if (id === 'acBack') { AC.mode = 'choice'; renderAcct(); }
+    else if (id === 'acGo') acctEmail(AC.mode === 'new');
+    else if (id === 'acForgot') { const em = $('#acEmail').value.trim(); if (!em) { AC.msg = 'Tape d\'abord ton adresse e-mail.'; renderAcct(); return; } AC.auth.sendPasswordResetEmail(em).then(() => toast('Mail envoyé pour changer le mot de passe')).catch(acctError); }
+    else if (id === 'acChecked') AC.user.reload().then(() => { AC.user = AC.auth.currentUser; if (!acctOk()) { AC.msg = 'Adresse pas encore validée : clique le lien du mail.'; } acctWatch(); });
+    else if (id === 'acResend') AC.user.sendEmailVerification().then(() => toast('Mail renvoyé')).catch(acctError);
+    else if (id === 'acOut') { AC.auth.signOut(); AC.mode = 'choice'; }
+    else if (id === 'acMake') acctCreateBand().catch(acctError);
+    else if (id === 'acInv') acctInvite().catch(acctError);
+    else if (id === 'acInvOff') acctInviteOff().catch(acctError);
+    else if (id === 'acLeave') armConfirm(b, 'Confirmer ?', () => acctMember(null, 'leave').catch(acctError));
+    else if (id === 'acNew') { AC.cur = '__new'; renderAcct(); }
+    else if (b.dataset.acm) { const [act, uid] = b.dataset.acm.split(':'); if (act === 'rm') armConfirm(b, 'Sûr ?', () => acctMember(uid, 'rm').catch(acctError)); else acctMember(uid, act).catch(acctError); }
+  });
+  $('#acctCard').addEventListener('change', e => { if (e.target.id === 'acSel') { AC.cur = e.target.value; store.set('st_band', AC.cur); renderAcct(); } });
+}
+
 /* ---------- Démarrage ---------- */
 bind();
 bindMetro();
@@ -5070,6 +5225,7 @@ bindSetlist();
 bindStage();
 bindExtras();
 bindLearnPick();
+bindAcct();
 $('#audioFile').addEventListener('change', e => { const f = e.target.files[0]; if (f) analyzeAudioFile(f); e.target.value = ''; });
 document.addEventListener('click', e => { const b = e.target.closest('[data-tview]'); if (b) setTunerView(b.dataset.tview); });
 setTunerView(STROBE.on ? 'strobe' : 'needle');
