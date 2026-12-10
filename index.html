@@ -5064,7 +5064,10 @@ async function analyzeAudioFile(file) {
    La configuration est vide tant que le projet Firebase n'est pas créé :
    l'interface reste alors cachée.
    ===================================================================== */
-const FIREBASE_CONFIG = null; // { apiKey, authDomain, projectId, appId } — à remplir à la création du projet
+const FIREBASE_CONFIG = { // configuration publique du projet Firebase (protégée par les règles de sécurité)
+  apiKey: 'AIzaSyByxVfLFU9oCbbPG_BuflX5YlAnj1KzY5Y', authDomain: 'le-coin-d-alex.firebaseapp.com', projectId: 'le-coin-d-alex',
+  storageBucket: 'le-coin-d-alex.firebasestorage.app', messagingSenderId: '31706558052', appId: '1:31706558052:web:4b9ac25b9becf97e01f971'
+};
 const FB_VER = '10.14.1';
 const AC = { ready: false, user: null, bands: [], cur: store.get('st_band', ''), mode: 'choice', msg: '', unsub: null };
 function fbLoad() {
