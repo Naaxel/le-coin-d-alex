@@ -1,6 +1,6 @@
 // Le coin d'Alex — service worker : rend l'app installable et utilisable hors ligne
 // (métronome, accordeur, backing track). Les appels aux IA ne sont jamais mis en cache.
-const VERSION = 'coin-alex-v11';
+const VERSION = 'coin-alex-v12';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 const CDN = ['unpkg.com', 'cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com', 'www.gstatic.com'];
 
