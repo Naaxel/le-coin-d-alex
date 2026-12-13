@@ -179,11 +179,10 @@
       <button id="hdrSettings" class="w-9 h-9 rounded-lg grid place-items-center text-white/55 hover:text-white hover:bg-white/5 shrink-0 sm:order-last" aria-label="Réglages, sauvegarde et crédits"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
 
       <nav class="hidden sm:flex p-1 rounded-xl bg-black/50 border border-white/10" aria-label="Sections">
-        <a href="#accordeur" data-view="tuner" class="view-btn"><i data-lucide="audio-lines" class="w-4 h-4"></i>Accordeur</a>
+        <a href="#outils" data-view="tools" class="view-btn"><i data-lucide="wrench" class="w-4 h-4"></i>Outils</a>
         <a href="#analyseur" data-view="analyzer" class="view-btn"><i data-lucide="list-music" class="w-4 h-4"></i>Analyseur</a>
         <a href="#setlist" data-view="setlist" class="view-btn"><i data-lucide="list-ordered" class="w-4 h-4"></i>Setlist</a>
         <a href="#suivi" data-view="progress" class="view-btn"><i data-lucide="chart-no-axes-column" class="w-4 h-4"></i>Suivi</a>
-        <a href="#metronome" data-view="metro" class="view-btn"><i data-lucide="gauge" class="w-4 h-4"></i>Métronome</a>
         <a href="#cours" data-view="cours" class="view-btn"><i data-lucide="graduation-cap" class="w-4 h-4"></i>Cours</a>
         <a href="#credits" data-view="credits" class="view-btn"><i data-lucide="info" class="w-4 h-4"></i>Crédits</a>
       </nav>
@@ -237,6 +236,10 @@
   </div>
     <!-- ===================== VUE MÉTRONOME ===================== -->
     <section id="view-metro" class="hidden pt-6 sm:pt-8">
+      <div class="tools-tabs grid grid-cols-2 gap-1 p-1 rounded-2xl bg-black/40 border border-white/10 mb-4 max-w-md" role="tablist" aria-label="Outils">
+        <a href="#metronome" data-view="metro" role="tab" class="lg-tab h-10 rounded-xl text-sm font-semibold text-white/60 flex items-center justify-center gap-2"><i data-lucide="gauge" class="w-4 h-4"></i>Métronome</a>
+        <a href="#accordeur" data-view="tuner" role="tab" class="lg-tab h-10 rounded-xl text-sm font-semibold text-white/60 flex items-center justify-center gap-2"><i data-lucide="audio-lines" class="w-4 h-4"></i>Accordeur</a>
+      </div>
       <div class="grid lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-4">
         <!-- Écran principal -->
         <div class="card p-5 sm:p-7 relative overflow-hidden">
@@ -389,6 +392,10 @@
 
     <!-- ===================== VUE ACCORDEUR ===================== -->
     <section id="view-tuner" class="hidden pt-6 sm:pt-8">
+      <div class="tools-tabs grid grid-cols-2 gap-1 p-1 rounded-2xl bg-black/40 border border-white/10 mb-4 max-w-md" role="tablist" aria-label="Outils">
+        <a href="#metronome" data-view="metro" role="tab" class="lg-tab h-10 rounded-xl text-sm font-semibold text-white/60 flex items-center justify-center gap-2"><i data-lucide="gauge" class="w-4 h-4"></i>Métronome</a>
+        <a href="#accordeur" data-view="tuner" role="tab" class="lg-tab h-10 rounded-xl text-sm font-semibold text-white/60 flex items-center justify-center gap-2"><i data-lucide="audio-lines" class="w-4 h-4"></i>Accordeur</a>
+      </div>
       <div class="grid lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-4">
         <div class="card p-5 sm:p-7 relative">
           <div class="flex items-center justify-between gap-3">
@@ -810,7 +817,7 @@
       </div>
       <div id="lgPaneActivity" class="hidden">
         <div id="lgStats" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
-        <div class="card p-4 mt-3"><div class="flex items-center justify-between"><h3 class="font-bold text-sm">8 dernières semaines</h3><span class="text-[11px] text-white/40">minutes par jour</span></div><div id="lgHeat" class="mt-3 overflow-x-auto"></div></div>
+        <div class="card p-4 mt-3"><div class="flex items-center justify-between"><h3 class="font-bold text-sm">8 dernières semaines</h3><span class="text-[11px] text-white/40">morceaux travaillés par jour</span></div><div id="lgHeat" class="mt-3 overflow-x-auto"></div></div>
         <div class="card p-4 mt-3"><h3 class="font-bold text-sm mb-2">Dernières séances</h3><ul id="lgRecent" class="space-y-1 text-sm"></ul></div>
       </div>
       <div id="lgDetail" class="hidden"></div>
@@ -864,12 +871,11 @@
 
   <!-- Navigation basse (téléphone) -->
   <nav id="bottomNav" class="sm:hidden fixed bottom-0 inset-x-0 z-50 border-t border-white/10 bg-[#0d0d11]/95 backdrop-blur-xl" style="padding-bottom:env(safe-area-inset-bottom)" aria-label="Sections">
-    <div class="grid grid-cols-6">
-      <a href="#accordeur" data-view="tuner" class="bnav"><i data-lucide="audio-lines"></i><span>Accordeur</span></a>
+    <div class="grid grid-cols-5">
+      <a href="#outils" data-view="tools" class="bnav"><i data-lucide="wrench"></i><span>Outils</span></a>
       <a href="#analyseur" data-view="analyzer" class="bnav"><i data-lucide="list-music"></i><span>Analyseur</span></a>
       <a href="#setlist" data-view="setlist" class="bnav"><i data-lucide="list-ordered"></i><span>Setlist</span></a>
       <a href="#suivi" data-view="progress" class="bnav"><i data-lucide="chart-no-axes-column"></i><span>Suivi</span></a>
-      <a href="#metronome" data-view="metro" class="bnav"><i data-lucide="gauge"></i><span>Métronome</span></a>
       <a href="#cours" data-view="cours" class="bnav"><i data-lucide="graduation-cap"></i><span>Cours</span></a>
     </div>
   </nav>
@@ -2591,12 +2597,15 @@ function bindBacking() {
 /* ---------- Navigation Analyseur / Métronome / Accordeur ---------- */
 function setView(v) {
   if (v === 'backing') { v = 'analyzer'; setTimeout(() => setTab('backing'), 0); }
+  if (v === 'tools') v = 'metro';
   if (v === 'piano' || v === 'guitar') { COURS.inst = v; store.set('st_cours_inst', v); v = 'cours'; }
   if (!['analyzer', 'setlist', 'progress', 'metro', 'tuner', 'cours', 'credits'].includes(v)) v = 'analyzer';
   const pianoOn = v === 'cours' && COURS.inst === 'piano', guitarOn = v === 'cours' && COURS.inst === 'guitar';
   const changed = document.body.dataset.view && document.body.dataset.view !== v;
   document.body.dataset.view = v;
-  $$('.bnav').forEach(b => { const on = b.dataset.view === v; b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'page' : 'false'); });
+  const navOn = b => b.dataset.view === v || (b.dataset.view === 'tools' && (v === 'metro' || v === 'tuner'));
+  $$('.tools-tabs [data-view]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.view === v)));
+  $$('.bnav').forEach(b => { const on = navOn(b); b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'page' : 'false'); });
   if (changed) window.scrollTo(0, 0);
   const metro = v === 'metro';
   $('#view-analyzer').classList.toggle('hidden', v !== 'analyzer');
@@ -2616,7 +2625,7 @@ function setView(v) {
   if (pianoOn) enterPiano(); else if (typeof P !== 'undefined' && P.held.size) { releaseAll('ecran'); releaseAll('kbd'); }
   if (v !== 'tuner') { if (T.stream) stopMic(); toggleTunerSettings(false); }
   $$('.view-btn').forEach(b => {
-    const on = b.dataset.view === v;
+    const on = navOn(b);
     b.setAttribute('aria-current', on ? 'page' : 'false');
     b.className = 'view-btn h-9 px-3.5 rounded-lg text-sm font-semibold flex items-center gap-2 transition ' + (on ? 'bg-white/10 text-white' : 'text-white/50 hover:text-white');
   });
@@ -2624,8 +2633,8 @@ function setView(v) {
   $('#rack').classList.toggle('hidden', v !== 'analyzer');
   if (v !== 'analyzer') hideTooltip();
 }
-const routeFromHash = () => { if (location.hash.startsWith('#morceau=')) { importFromHash(); return; } setView({ '#backing': 'backing', '#setlist': 'setlist', '#suivi': 'progress', '#metronome': 'metro', '#accordeur': 'tuner', '#cours': 'cours', '#guitare': 'guitar', '#piano': 'piano', '#credits': 'credits' }[location.hash] || (location.hash === '#analyseur' ? 'analyzer' : 'tuner')); };
-const VIEW_HASH = { analyzer: '#analyseur', setlist: '#setlist', progress: '#suivi', metro: '#metronome', tuner: '#accordeur', cours: '#cours', credits: '#credits' };
+const routeFromHash = () => { if (location.hash.startsWith('#morceau=')) { importFromHash(); return; } setView({ '#backing': 'backing', '#setlist': 'setlist', '#suivi': 'progress', '#outils': 'metro', '#metronome': 'metro', '#accordeur': 'tuner', '#cours': 'cours', '#guitare': 'guitar', '#piano': 'piano', '#credits': 'credits' }[location.hash] || (location.hash === '#analyseur' ? 'analyzer' : 'metro')); };
+const VIEW_HASH = { tools: '#outils', analyzer: '#analyseur', setlist: '#setlist', progress: '#suivi', metro: '#metronome', tuner: '#accordeur', cours: '#cours', credits: '#credits' };
 // Navigation immédiate au toucher (l'adresse suit, pour garder les liens)
 document.addEventListener('click', e => {
   const vb = e.target.closest('a[data-view]'); if (!vb) return;
@@ -5348,24 +5357,28 @@ async function lgSearchAI(q) {
     libSave(d); lgTrack(d);
   } catch (e) { toast(e.message || String(e)); lgSearchRender(); }
 }
-function lgPut(id, rec) { const d = lgAll(); d[id] = rec; lgSave(d); }
+// act : l'action compte comme du travail sur le morceau (une séance par jour, notée automatiquement)
+function lgPut(id, rec, act = true) {
+  if (act) { const now = Date.now(); rec.log = rec.log || []; if (!rec.log.some(l => dayKey(l.d) === dayKey(now))) rec.log = [...rec.log, { d: now }].slice(-300); rec.last = now; }
+  const d = lgAll(); d[id] = rec; lgSave(d);
+}
 const dayKey = t => { const d = new Date(t); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 function lgProgress(rec, song) { const n = (song.sections || []).length; if (!n) return { todo: 0, wip: 50, review: 75, done: 100 }[rec.st] || 0; let s = 0; for (let i = 0; i < n; i++) s += lgLv(rec.parts[i]); return Math.round(s / (n * 2) * 100); }
 function lgStatus(rec) { return rec.st === 'done' && rec.last && Date.now() - rec.last > 30 * 864e5 ? 'review' : rec.st; }
 const ago = t => { if (!t) return 'jamais travaillé'; const d = Math.floor((Date.now() - t) / 864e5); return d === 0 ? 'travaillé aujourd\'hui' : d === 1 ? 'hier' : `il y a ${d} j`; };
-function lgDays() { const days = {}; Object.values(lgAll()).forEach(r => (r.log || []).forEach(l => { const k = dayKey(l.d); days[k] = (days[k] || 0) + l.m; })); return days; }
+function lgDays() { const days = {}; Object.values(lgAll()).forEach(r => (r.log || []).forEach(l => { const k = dayKey(l.d); days[k] = (days[k] || 0) + 1; })); return days; }
 function renderProgress() {
   const data = lgAll(), days = lgDays(), lib = Object.keys(data).map(id => ({ id, song: lgSong(id) })).filter(e => e.song);
   // Statistiques
-  const wk = Date.now() - 7 * 864e5; let weekMin = 0; Object.values(data).forEach(r => (r.log || []).forEach(l => { if (l.d > wk) weekMin += l.m; }));
+  let weekDays = 0; for (let i = 0; i < 7; i++) if (days[dayKey(Date.now() - i * 864e5)]) weekDays++;
   let streak = 0; for (let i = 0; ; i++) { const k = dayKey(Date.now() - i * 864e5); if (days[k]) streak++; else if (i > 0) break; if (i > 400) break; }
   const st = lib.map(e => lgStatus(lgGet(e.id, e.song)));
   const card = (v, l) => `<div class="card p-3 text-center"><div class="text-2xl font-extrabold">${v}</div><div class="text-[11px] text-white/45">${l}</div></div>`;
-  $('#lgStats').innerHTML = card(`${weekMin} min`, 'cette semaine') + card(`${streak} j`, 'série en cours') + card(st.filter(s => s === 'wip').length, 'en cours') + card(st.filter(s => s === 'done').length, 'maîtrisés');
+  $('#lgStats').innerHTML = card(`${weekDays}/7`, 'jours joués cette semaine') + card(`${streak} j`, 'série en cours') + card(st.filter(s => s === 'wip').length, 'en cours') + card(st.filter(s => s === 'done').length, 'maîtrisés');
   // Calendrier d'activité
   const start = new Date(); start.setHours(0, 0, 0, 0); start.setDate(start.getDate() - 56 - ((start.getDay() + 6) % 7));
   let cells = '';
-  for (let w = 0; w < 9; w++) { cells += '<div class="flex flex-col gap-1">'; for (let d = 0; d < 7; d++) { const t = new Date(start.getFullYear(), start.getMonth(), start.getDate() + w * 7 + d).getTime(); if (t > Date.now()) { cells += '<span class="w-4 h-4"></span>'; continue; } const m = days[dayKey(t)] || 0; const a = m ? Math.min(1, 0.25 + m / 60) : 0; cells += `<span class="w-4 h-4 rounded-[4px]" title="${new Date(t).toLocaleDateString('fr-FR')} : ${m} min" style="background:${m ? `rgba(239,68,68,${a})` : 'rgba(255,255,255,.06)'}"></span>`; } cells += '</div>'; }
+  for (let w = 0; w < 9; w++) { cells += '<div class="flex flex-col gap-1">'; for (let d = 0; d < 7; d++) { const t = new Date(start.getFullYear(), start.getMonth(), start.getDate() + w * 7 + d).getTime(); if (t > Date.now()) { cells += '<span class="w-4 h-4"></span>'; continue; } const m = days[dayKey(t)] || 0; const a = m ? Math.min(1, 0.3 + m * 0.2) : 0; cells += `<span class="w-4 h-4 rounded-[4px]" title="${new Date(t).toLocaleDateString('fr-FR')} : ${m} morceau${m > 1 ? 'x' : ''}" style="background:${m ? `rgba(239,68,68,${a})` : 'rgba(255,255,255,.06)'}"></span>`; } cells += '</div>'; }
   $('#lgHeat').innerHTML = `<div class="flex gap-1">${cells}</div>`;
   // Liste
   const F = [['all', 'Tous'], ...LG_ST.map(s => [s[0], s[1]])];
@@ -5381,7 +5394,7 @@ function renderProgress() {
   }).join('') : `<li class="text-sm text-white/45 text-center py-8">${lib.length ? 'Aucun morceau dans cette catégorie.' : 'Aucun morceau suivi pour l\'instant. Cherche un morceau ci-dessus pour commencer.'}</li>`;
   const recent = []; Object.entries(data).forEach(([id, r]) => (r.log || []).forEach(l => recent.push({ id, d: l.d, m: l.m })));
   recent.sort((a, b) => b.d - a.d);
-  $('#lgRecent').innerHTML = recent.slice(0, 10).map(x => { const s = lgSong(x.id); return `<li class="flex justify-between gap-2"><span class="truncate">${esc(s ? s.title : '?')}</span><span class="text-white/45 shrink-0">${new Date(x.d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} · ${x.m} min</span></li>`; }).join('') || '<li class="text-white/45">Aucune séance pour l\'instant.</li>';
+  $('#lgRecent').innerHTML = recent.slice(0, 10).map(x => { const s = lgSong(x.id); return `<li class="flex justify-between gap-2"><span class="truncate">${esc(s ? s.title : '?')}</span><span class="text-white/45 shrink-0">${new Date(x.d).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}</span></li>`; }).join('') || '<li class="text-white/45">Aucune séance pour l\'instant.</li>';
   lgPanes();
   $('#lgSync').innerHTML = typeof syncLabel === 'function' ? syncLabel() : '';
   if (LG.open) renderLgDetail();
@@ -5395,16 +5408,16 @@ function renderLgDetail() {
     <div class="flex items-center justify-between gap-2"><button data-lg="back" class="text-xs font-semibold text-white/55 hover:text-white">← Tous les morceaux</button>${song.noSheet ? '' : '<button data-lg="open" class="text-xs font-semibold text-red-300">Ouvrir la fiche →</button>'}</div>
     <h3 class="text-xl font-extrabold mt-2">${esc(song.title)}</h3><div class="text-sm text-white/50">${esc(song.artist)} · ${lgProgress(r, song)} % · ${ago(r.last)}</div>
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 mt-3">${LG_ST.map(s => `<button data-lgst="${s[0]}" class="chip-btn sm ${r.st === s[0] ? 'on' : ''}">${s[1]}</button>`).join('')}</div>
-    <div class="rounded-2xl border border-red-500/30 bg-red-950/20 p-3 mt-4">
-      <div class="text-sm font-semibold mb-2">J'ai travaillé ce morceau aujourd'hui</div>
-      <div class="grid grid-cols-4 gap-1.5">${[15, 30, 45, 60].map(m => `<button data-lglog="${m}" class="chip-btn sm" style="min-width:0">${m < 60 ? m + ' min' : '1 h'}</button>`).join('')}</div></div>
     <div class="mt-4"><div class="text-xs font-semibold text-white/50 uppercase tracking-wider mb-2">Liens</div>
-      ${ytId(r.yt) ? `<div id="lgVideo" class="rounded-xl overflow-hidden border border-white/10 bg-black aspect-video mb-2">${LG.play === LG.open ? `<iframe class="w-full h-full" src="https://www.youtube-nocookie.com/embed/${ytId(r.yt)}?autoplay=1&rel=0&start=${ytStart(r.yt)}" title="Vidéo YouTube" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>` : `<button data-lg="play" class="relative w-full h-full grid place-items-center" aria-label="Lire la vidéo"><img src="https://i.ytimg.com/vi/${ytId(r.yt)}/hqdefault.jpg" alt="" class="absolute inset-0 w-full h-full object-cover opacity-70"><span class="relative w-14 h-14 rounded-full bg-red-600 grid place-items-center text-2xl text-white">▶</span></button>`}</div>` : ''}
-      <div class="space-y-2">
-        <input id="lgYt" type="url" inputmode="url" class="inp" placeholder="Lien d'une vidéo YouTube (cours, live, version de référence…)" value="${esc(r.yt || '')}">
-        <div class="flex gap-2"><input id="lgUg" type="url" inputmode="url" class="inp flex-1 min-w-0" placeholder="Lien Ultimate Guitar (tab ou accords)" value="${esc(r.ug || '')}">
+      <div class="space-y-3">
+        ${[['yt', 'Vidéo de référence', 'Lien YouTube (cours, live, version originale…)'], ['bt', 'Backing track', 'Lien YouTube d\'une backing track']].map(([k, label, ph]) => `<div>
+          <div class="text-xs text-white/60 mb-1">${label}</div>
+          ${ytId(r[k]) ? `<div class="rounded-xl overflow-hidden border border-white/10 bg-black aspect-video mb-1.5">${LG.play === LG.open + '|' + k ? `<iframe class="w-full h-full" src="https://www.youtube-nocookie.com/embed/${ytId(r[k])}?autoplay=1&rel=0&start=${ytStart(r[k])}" title="${label}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>` : `<button data-lgplay="${k}" class="relative w-full h-full grid place-items-center" aria-label="Lire : ${label}"><img src="https://i.ytimg.com/vi/${ytId(r[k])}/hqdefault.jpg" alt="" class="absolute inset-0 w-full h-full object-cover opacity-70"><span class="relative w-14 h-14 rounded-full bg-red-600 grid place-items-center text-2xl text-white">▶</span></button>`}</div>` : ''}
+          <input data-lglink="${k}" type="url" inputmode="url" class="inp" placeholder="${ph}" value="${esc(r[k] || '')}"></div>`).join('')}
+        <div><div class="text-xs text-white/60 mb-1">Ultimate Guitar</div>
+        <div class="flex gap-2"><input data-lglink="ug" type="url" inputmode="url" class="inp flex-1 min-w-0" placeholder="Lien Ultimate Guitar (tab ou accords)" value="${esc(r.ug || '')}">
         <a target="_blank" rel="noopener" href="${esc(safeUrl(r.ug) || 'https://www.ultimate-guitar.com/search.php?search_type=title&value=' + encodeURIComponent((song.title + ' ' + (song.artist || '')).trim()))}" class="shrink-0 h-[46px] px-3 rounded-xl border border-white/15 bg-white/5 text-xs font-semibold grid place-items-center">${safeUrl(r.ug) ? 'Ouvrir ↗' : 'Chercher ↗'}</a></div>
-      </div></div>
+      </div></div></div>
     <div class="mt-4"><div class="text-xs font-semibold text-white/50 uppercase tracking-wider mb-2">Tempo</div>
       <div class="flex flex-wrap items-center gap-2 text-sm"><span class="text-white/60">Je le joue à</span>
         <div class="flex items-center rounded-xl bg-black/40 border border-white/10 h-10"><button data-lg="t-" class="w-9 h-full text-lg font-bold">−</button><span class="mono font-bold w-10 text-center">${r.tempo || '—'}</span><button data-lg="t+" class="w-9 h-full text-lg font-bold">+</button></div>
@@ -5412,17 +5425,13 @@ function renderLgDetail() {
         <button data-lg="metro" class="h-10 px-3 rounded-xl border border-white/15 bg-white/5 text-xs font-semibold">Métronome à ce tempo</button></div></div>
     <div class="mt-4"><div class="text-xs font-semibold text-white/50 uppercase tracking-wider mb-2">Parties du morceau</div>
       <div class="space-y-2">${(song.sections || []).map((sec, i) => `<div class="rounded-xl bg-black/30 border border-white/10 p-2.5"><div class="font-semibold text-sm mb-1.5">${esc(sec.name)}</div>
-        <div class="grid grid-cols-3 gap-1">${LG_LV.map((l, v) => `<button data-lgp="${i}:${v}" class="chip-btn sm px-0.5 text-[11px] ${lgLv(r.parts[i]) === v ? 'on' : ''}" style="min-width:0">${l}</button>`).join('')}</div></div>`).join('') || '<p class="text-sm text-white/45">Pas de parties pour ce morceau (ajouté sans fiche).</p>'}</div></div>
+        <div class="grid grid-cols-3 gap-1">${LG_LV.map((l, v) => `<button data-lgp="${i}:${v}" class="chip-btn sm px-0.5 text-[11px] ${lgLv(r.parts[i]) === v ? 'on' : ''}" style="min-width:0">${l}</button>`).join('')}</div>
+        <input data-lgpn="${i}" class="inp mt-1.5 text-sm" style="padding:.45rem .65rem;font-size:15px" placeholder="Note pour cette partie (doigté, passage difficile…)" value="${esc((r.pn || {})[i] || '')}"></div>`).join('') || '<p class="text-sm text-white/45">Pas de parties pour ce morceau (ajouté sans fiche).</p>'}</div></div>
     <div class="mt-4"><div class="text-xs font-semibold text-white/50 uppercase tracking-wider mb-2">Mes notes</div>
       <textarea id="lgNotes" rows="3" class="inp w-full" placeholder="Passages difficiles, doigtés, réglages…">${esc(r.notes || '')}</textarea></div>
     <button data-lg="del" class="mt-4 text-xs font-semibold text-white/40 hover:text-rose-300">Retirer de mon suivi</button>
-    <div class="mt-3 text-[11px] text-white/40">${(r.log || []).length ? `Séances : ${r.log.slice(-6).reverse().map(l => `${new Date(l.d).toLocaleDateString('fr-FR')} (${l.m} min)`).join(' · ')}` : 'Aucune séance enregistrée.'}</div>
+    <div class="mt-3 text-[11px] text-white/40">${(r.log || []).length ? `Travaillé le : ${r.log.slice(-8).reverse().map(l => new Date(l.d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })).join(' · ')}` : 'Les jours où tu modifies ce morceau sont notés tout seuls dans ton activité.'}</div>
   </div>`;
-}
-function lgLog(id, min) {
-  const song = lgSong(id); const r = lgGet(id, song);
-  r.log = [...(r.log || []), { d: Date.now(), m: min }].slice(-200); r.last = Date.now(); if (r.st === 'todo') r.st = 'wip';
-  lgPut(id, r); toast(`${min} min enregistrées`);
 }
 function bindProgress() {
   $('#view-progress').addEventListener('click', e => {
@@ -5441,14 +5450,15 @@ function bindProgress() {
     else if (d.lgp) { const [i, v] = d.lgp.split(':').map(Number); r.parts[i] = v; if (r.st === 'todo' && v > 0) r.st = 'wip'; lgPut(id, r); }
     else if (d.lg === 't-' || d.lg === 't+') { r.tempo = clamp((r.tempo || Math.round((r.target || song.bpm) * 0.7)) + (d.lg === 't+' ? 2 : -2), 30, 260); lgPut(id, r); }
     else if (d.lg === 'metro') { setBpm(r.tempo || Math.round((r.target || song.bpm) * 0.7)); setView('metro'); return; }
-    else if (d.lglog) lgLog(id, +d.lglog);
-    else if (d.lg === 'play') LG.play = id;
+    else if (d.lgplay) LG.play = id + '|' + d.lgplay;
     renderProgress();
   });
   $('#lgSearch').addEventListener('input', lgSearchRender);
   $('#lgSearch').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const first = $('#lgResults [data-lgadd]'); if (first && !first.textContent.includes('Déjà')) first.click(); else lgSearchAI(e.target.value.trim()); } });
-  $('#view-progress').addEventListener('change', e => { if ((e.target.id === 'lgYt' || e.target.id === 'lgUg') && LG.open) { const r = lgGet(LG.open, lgSong(LG.open)), v = e.target.value.trim(); if (e.target.id === 'lgYt') { if (v && !ytId(v)) { toast('Ce lien YouTube n\'est pas reconnu'); return; } r.yt = v; LG.play = null; } else { if (v && !safeUrl(v)) { toast('Colle un lien qui commence par https://'); return; } r.ug = v; } lgPut(LG.open, r); setTimeout(renderProgress, 0); return; }
-    if (e.target.id === 'lgNotes' && LG.open) { const r = lgGet(LG.open, lgSong(LG.open)); r.notes = e.target.value; lgPut(LG.open, r); } });
+  $('#view-progress').addEventListener('change', e => { const lk = e.target.dataset.lglink, pn = e.target.dataset.lgpn;
+    if (lk && LG.open) { const r = lgGet(LG.open, lgSong(LG.open)), v = e.target.value.trim(); if (lk !== 'ug' && v && !ytId(v)) { toast('Ce lien YouTube n\'est pas reconnu'); return; } if (lk === 'ug' && v && !safeUrl(v)) { toast('Colle un lien qui commence par https://'); return; } r[lk] = v; if (LG.play === LG.open + '|' + lk) LG.play = null; lgPut(LG.open, r, false); setTimeout(renderProgress, 0); return; }
+    if (pn != null && LG.open) { const r = lgGet(LG.open, lgSong(LG.open)); r.pn = Object.assign({}, r.pn, { [pn]: e.target.value.trim() }); lgPut(LG.open, r, false); return; }
+    if (e.target.id === 'lgNotes' && LG.open) { const r = lgGet(LG.open, lgSong(LG.open)); r.notes = e.target.value; lgPut(LG.open, r, false); } });
 }
 
 /* =====================================================================
