@@ -160,7 +160,7 @@
   <!-- ===================== BARRE SUPÉRIEURE : MÉTRONOME / BATTERIE ===================== -->
   <header class="sticky top-0 z-40 border-b border-white/10 bg-[#0d0d11]/85 backdrop-blur-xl" style="padding-top:env(safe-area-inset-top)">
     <div class="max-w-6xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center gap-x-4 gap-y-2">
-      <div id="brand" class="flex items-center gap-2.5 mr-auto">
+      <a id="brand" href="#outils" data-view="tools" aria-label="Le coin d'Alex, retour à l'accueil" class="flex items-center gap-2.5 mr-auto rounded-xl">
         <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-red-600 to-rose-800 grid place-items-center shadow-lg shadow-red-900/40">
           <i data-lucide="audio-waveform" class="w-5 h-5 text-white"></i>
         </div>
@@ -168,7 +168,7 @@
           <div class="font-extrabold tracking-tight">Le coin d'<span class="text-red-500">Alex</span></div>
           <div id="brandSub" class="text-[10px] mono text-white/40 uppercase tracking-widest">Analyseur musical</div>
         </div>
-      </div>
+      </a>
 
       <button id="nowPlaying" class="hidden items-center gap-2 h-9 pl-3 pr-1 rounded-full border border-red-500/50 bg-red-600/15 text-xs font-semibold text-red-100 hover:bg-red-600/25 transition shrink-0" aria-label="Arrêter le son en cours" title="Arrêter">
         <span class="np-bars" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -5458,7 +5458,8 @@ function renderLgDetail() {
         ${[['yt', 'Vidéo de référence', 'Lien YouTube (cours, live, version originale…)'], ['bt', 'Backing track', 'Lien YouTube d\'une backing track']].map(([k, label, ph]) => `<div>
           <div class="text-xs text-white/60 mb-1">${label}</div>
           ${ytId(r[k]) ? `<div class="rounded-xl overflow-hidden border border-white/10 bg-black aspect-video mb-1.5">${LG.play === LG.open + '|' + k ? `<iframe class="w-full h-full" src="https://www.youtube-nocookie.com/embed/${ytId(r[k])}?autoplay=1&rel=0&start=${ytStart(r[k])}" title="${label}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>` : `<button data-lgplay="${k}" class="relative w-full h-full grid place-items-center" aria-label="Lire : ${label}"><img src="https://i.ytimg.com/vi/${ytId(r[k])}/hqdefault.jpg" alt="" class="absolute inset-0 w-full h-full object-cover opacity-70"><span class="relative w-14 h-14 rounded-full bg-red-600 grid place-items-center text-2xl text-white">▶</span></button>`}</div>` : ''}
-          <input data-lglink="${k}" type="url" inputmode="url" class="inp" placeholder="${ph}" value="${esc(r[k] || '')}"></div>`).join('')}
+          <div class="flex gap-2"><input data-lglink="${k}" type="url" inputmode="url" class="inp flex-1 min-w-0" placeholder="${ph}" value="${esc(r[k] || '')}">
+          <a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent((song.title + ' ' + (song.artist || '') + (k === 'bt' ? ' backing track' : '')).trim())}" class="shrink-0 h-[46px] px-3 rounded-xl border border-white/15 bg-white/5 text-xs font-semibold grid place-items-center">Chercher ↗</a></div></div>`).join('')}
         <div><div class="text-xs text-white/60 mb-1">Ultimate Guitar</div>
         <div class="flex gap-2"><input data-lglink="ug" type="url" inputmode="url" class="inp flex-1 min-w-0" placeholder="Lien Ultimate Guitar (tab ou accords)" value="${esc(r.ug || '')}">
         <a target="_blank" rel="noopener" href="${esc(safeUrl(r.ug) || 'https://www.ultimate-guitar.com/search.php?search_type=title&value=' + encodeURIComponent((song.title + ' ' + (song.artist || '')).trim()))}" class="shrink-0 h-[46px] px-3 rounded-xl border border-white/15 bg-white/5 text-xs font-semibold grid place-items-center">${safeUrl(r.ug) ? 'Ouvrir ↗' : 'Chercher ↗'}</a></div>
