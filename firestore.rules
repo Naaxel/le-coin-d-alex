@@ -7,6 +7,9 @@ service cloud.firestore {
     // Super-admin : le compte du créateur du Coin d'Alex
     function superAdmin() { return request.auth != null && request.auth.uid == 'B1YYz9Kam0XtulH67YdtqvVijpg2'; }
 
+    match /users/{u}/{doc=**} {
+      allow read, write: if request.auth != null && request.auth.uid == u;
+    }
     match /invites/{token} {
       allow get: if signedIn();
       allow create: if signedIn() && uid() in get(/databases/$(db)/documents/bands/$(request.resource.data.band)).data.admins;

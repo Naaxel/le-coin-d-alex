@@ -14,6 +14,9 @@ Hors de Claude, l'analyse de nouveaux morceaux utilise l'IA de votre choix (Gemi
 
 ## Nouveautés
 
+- **Mon suivi** : statut, avancement par partie, tempo, chrono de pratique, série et calendrier d’activité.
+- **Synchronisation** PC ↔ téléphone avec ton compte (morceaux, setlists, suivi, réglages ; les clés d’IA restent sur l’appareil).
+
 - **Analyseur** : le Backing Track est un onglet de l'Analyseur ; transposition et capodastre ; grille modifiable ; partage d'un morceau par lien.
 - **Setlist** : tous les morceaux analysés sont gardés ; listes de concert ; **mode Scène** plein écran (grilles géantes qui avancent au tempo, pédalier Bluetooth et glissement du doigt pour changer de morceau).
 - **Backing Track** : accélération progressive à chaque tour ; avec un clavier MIDI, l'app vérifie les accords joués.
