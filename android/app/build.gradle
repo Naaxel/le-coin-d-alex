@@ -1,0 +1,35 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'fr.naaxel.lecoindalex'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'fr.naaxel.lecoindalex'
+        minSdk 26
+        targetSdk 34
+        versionCode (System.getenv('VERSION_CODE') ?: '1').toInteger()
+        versionName "1.0.${System.getenv('VERSION_CODE') ?: '1'}"
+    }
+    signingConfigs {
+        release {
+            storeFile file('../release.jks')
+            storePassword System.getenv('KEYSTORE_PASS')
+            keyAlias 'coinalex'
+            keyPassword System.getenv('KEYSTORE_PASS')
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
