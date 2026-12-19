@@ -221,7 +221,6 @@
         <div class="pl-2 text-red-500"><i data-lucide="sparkles" class="w-5 h-5"></i></div>
         <input id="searchInput" type="text" placeholder="Titre et artiste (ex : Hotel California Eagles)" class="flex-1 min-w-0 bg-transparent outline-none py-3 text-base placeholder:text-white/30">
         <span id="aiBadge"></span>
-        <button type="button" id="settingsBtn" class="w-11 h-11 rounded-xl grid place-items-center text-white/50 hover:text-white hover:bg-white/5" aria-label="Réglages API"><i data-lucide="settings" class="w-5 h-5"></i></button>
         <button id="searchBtn" type="submit" class="h-11 px-4 sm:px-5 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 text-white font-semibold text-sm flex items-center gap-2 hover:brightness-110 active:scale-[.98] transition">
           <i data-lucide="search" class="w-4 h-4"></i><span class="hidden sm:inline">Analyser</span>
         </button>
@@ -2376,6 +2375,15 @@ function bindTuner() {
     const ins = e.target.closest('[data-tinst]'); if (ins) { setInstrument(ins.dataset.tinst === 'guitar' && store.get('st_g7', '0') === '1' ? 'guitar7' : ins.dataset.tinst); return; }
     const s = e.target.closest('[data-tstr]');
     if (s) { const i = Number(s.dataset.tstr); T.lock = T.lock === i ? -1 : i; renderTuner(); hlString(T.lock); return; }
+    if (e.target.closest('[data-edit-bpm]') && song) {
+      const v = prompt('Tempo correct du morceau (BPM) :\nAstuce : tape le tempo au métronome (bouton « Tap ») si tu hésites.', song.bpm); if (v == null) return;
+      const n = Math.round(parseFloat(String(v).replace(',', '.')));
+      if (!(n >= 30 && n <= 300)) { toast('Tempo entre 30 et 300 BPM'); return; }
+      song.bpm = n; libSave(song);
+      // le suivi garde le même tempo cible
+      try { const d = lgAll(), id = songId(song); if (d[id]) { if (d[id].meta) d[id].meta.b = n; if (!d[id].tempo || d[id].target) d[id].target = n; lgSave(d); } } catch (err) {}
+      renderSong(); setBpm(n); toast(`Tempo corrigé : ${n} BPM`); return;
+    }
     const ts = e.target.closest('[data-tune-song]'); if (ts && song) { setInstrument('guitar'); setTuning(tuningFromText(song.tuning)); }
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') toggleTunerSettings(false); });
@@ -2903,7 +2911,7 @@ function renderSong() {
     ${songToolsHTML()}
     <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3 mt-3">
       ${infoCard('key-round', 'Tonalité & Relative', esc(keyOf(s.key, sv().t)), s.relative ? `Rel. : ${esc(s.relative)}` : '')}
-      ${infoCard('gauge', 'Tempo & Signature', `${s.bpm} BPM <span class="text-white/30">•</span> ${esc(s.timeSignature)}`, esc(s.groove))}
+      ${infoCard('gauge', 'Tempo & Signature', `${s.bpm} BPM <button data-edit-bpm class="align-middle ml-0.5 w-7 h-7 rounded-lg text-sm text-white/50 hover:text-white hover:bg-white/10" aria-label="Corriger le tempo" title="Corriger le tempo">✎</button> <span class="text-white/30">•</span> ${esc(s.timeSignature)}`, esc(s.groove))}
       ${infoCard('guitar', 'Accordage', esc(s.tuning), `<a href="#accordeur" data-tune-song class="inline-flex items-center gap-1 text-red-300 hover:text-red-200 font-semibold">Ouvrir l'accordeur →</a>`)}
     </div>
 
@@ -3410,7 +3418,7 @@ function bind() {
   vs.addEventListener('input', () => setMasterVol(Number(vs.value)));
 
   $('#searchForm').addEventListener('submit', e => { e.preventDefault(); search($('#searchInput').value); });
-  $('#settingsBtn').onclick = () => openSettings();
+  if ($('#settingsBtn')) $('#settingsBtn').onclick = () => openSettings();
   $('#settingsClose').onclick = closeSettings;
   $('#settingsModal').addEventListener('click', e => { if (e.target.id === 'settingsModal') closeSettings(); });
   const keepDraft = () => { SDRAFT.keys[SDRAFT.provider] = $('#apiKeyInput').value.trim(); SDRAFT.models[SDRAFT.provider] = $('#modelInput').value.trim(); };
