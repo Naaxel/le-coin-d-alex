@@ -1,3 +1,4 @@
+// Le coin d'Alex : appli Android (WebView du site)
 plugins { id 'com.android.application' }
 
 android {
