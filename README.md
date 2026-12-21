@@ -14,6 +14,8 @@ Hors de Claude, l'analyse de nouveaux morceaux utilise l'IA de votre choix (Gemi
 
 ## Nouveautés
 
+- **Boucle A-B et vitesse** sur les vidéos YouTube (lecteur flottant), **vérification automatique des fiches**, **accordages alternatifs** dans les fiches, **mode hors ligne** renforcé.
+
 - **Mon suivi** : statut, avancement par partie, tempo, chrono de pratique, série et calendrier d’activité.
 - **Synchronisation** PC ↔ téléphone avec ton compte (morceaux, setlists, suivi, réglages ; les clés d’IA restent sur l’appareil).
 
@@ -31,3 +33,10 @@ Hors de Claude, l'analyse de nouveaux morceaux utilise l'IA de votre choix (Gemi
 ## Mentions
 Projet personnel non affilié à Fender, Marshall, Vox, Mesa/Boogie, Roland ou EVH. Les noms de marques et de modèles sont cités uniquement pour décrire des réglages.
 Les grilles d'accords sont indicatives ; aucune parole ni partition protégée n'est incluse.
+
+## Organisation du code
+
+- `index.html` : la page (structure HTML)
+- `css/tailwind.css` : styles Tailwind compilés · `css/app.css` : styles propres à l'appli
+- `js/01-base.js` … `js/09-jams-lecteur.js` : la logique, découpée par partie (audio, métronome, accordeur, fiche, piano, bibliothèque et cours, comptes, suivi, jams et lecteur vidéo), chargée dans l'ordre
+- `sw.js` : fonctionnement hors ligne · `android/` : l'appli Android
