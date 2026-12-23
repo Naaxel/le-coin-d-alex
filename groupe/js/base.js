@@ -38,9 +38,9 @@ const go = h => { if (location.hash === '#' + h) render(); else location.hash = 
 function keepFocus(fn) {
   const a = document.activeElement, at = a && a !== document.body && !/^(INPUT|TEXTAREA)$/.test(a.tagName) ? [...a.attributes].filter(x => x.name.startsWith('data-') && x.name !== 'data-lucide') : [];
   const typed = ($('main [data-com-form] input') || {}).value;
-  const sel = at.length ? a.tagName + at.map(x => `[${x.name}="${CSS.escape(x.value)}"]`).join('') : ''; fn();
+  const sel = at.length ? a.tagName + at.map(x => `[${x.name}="${CSS.escape(x.value)}"]`).join('') : '', rank = sel ? $$(sel).indexOf(a) : -1; fn();
   if (typed && $('main [data-com-form] input')) $('main [data-com-form] input').value = typed;
-  if (sel && !document.contains(a)) { const n = $$(sel).find(x => x.getClientRects().length); if (n) n.focus({ preventScroll: true }); }
+  if (sel && !document.contains(a)) { const l = $$(sel), shown = x => x && x.getClientRects().length, n = shown(l[rank]) ? l[rank] : l.find(shown); if (n) n.focus({ preventScroll: true }); }
 }
 function render() {
   const { k, id } = route(), a = document.activeElement, ok = AC.ready && AC.user && acctOk();

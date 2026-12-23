@@ -248,6 +248,8 @@ function setHits(inp) {
   const hits = [...RP.songs.values()].filter(s => s.state !== 'rejected' && !have.has(s.id) && (!q || rpNorm(`${s.title} ${s.artist} ${(s.tags || []).join(' ')}`).includes(q))).sort((a, b) => rank[a.state] - rank[b.state] || a.title.localeCompare(b.title, 'fr')).slice(0, 8);
   $(`[data-set-hits="${si}"]`).innerHTML = hits.map(s => `<li><button type="button" data-set-add="${si}:${s.id}"><span class="v2-txt"><b>${esc(s.title)}</b><span>${esc(s.artist)}${s.state === 'approved' ? '' : ` · ${STATES.find(x => x[0] === s.state)[2].toLowerCase()}`}</span></span>${ico('plus')}</button></li>`).join('') || `<li class="dim">${RP.songs.size ? 'Aucun autre morceau trouvé dans le répertoire.' : 'Ton répertoire est vide.'}</li>`; icons();
 }
+/* Set et rang d'une ligne : l'identifiant ne suffit pas, un morceau peut figurer deux fois */
+const itemAt = n => { const li = n.closest('li'), ol = li.parentElement; return { si: +ol.dataset.set, i: [...ol.children].indexOf(li) }; };
 /* Glisser-déposer au doigt ou à la souris, aussi d'un set à l'autre */
 function bindDrag(el) {
   const read = () => { const l = RP.lists.get(RP.list); return l.sets.map((x, i) => ({ ...x, items: $$(`[data-set="${i}"] > [data-item]`, el).map(n => n.dataset.item) })); };
@@ -272,11 +274,11 @@ function bindDrag(el) {
   });
   el.addEventListener('keydown', e => {
     const g = e.target.closest('[data-grip]'), d = { ArrowUp: -1, ArrowDown: 1 }[e.key]; if (!g || !d) return; e.preventDefault();
-    const id = g.closest('li').dataset.item, sets = read(), si = sets.findIndex(x => x.items.includes(id)), i = sets[si].items.indexOf(id), to = i + d;
+    const id = g.closest('li').dataset.item, sets = read(), { si, i } = itemAt(g), to = i + d; let at = [si, to];
     sets[si].items.splice(i, 1);
     if (to >= 0 && to <= sets[si].items.length) sets[si].items.splice(to, 0, id);
-    else if (sets[si + d]) { if (d < 0) sets[si + d].items.push(id); else sets[si + d].items.unshift(id); } else return;
-    saveSets(RP.list, sets); renderSetlist(); $(`[data-item="${id}"] [data-grip]`, el).focus();
+    else if (sets[si + d]) { if (d < 0) sets[si + d].items.push(id); else sets[si + d].items.unshift(id); at = [si + d, d < 0 ? sets[si + d].items.length - 1 : 0]; } else return;
+    saveSets(RP.list, sets); renderSetlist(); $$(`[data-set="${at[0]}"] [data-grip]`, el)[at[1]].focus();
   });
 }
 const stageList = id => openStage(RP.lists.get(id).sets.flatMap(x => x.items).map(i => RP.songs.get(i)).filter(Boolean));
@@ -390,7 +392,7 @@ function bindRepertoire() {
     else if (d.listStage) stageList(d.listStage);
     else if (!l) return;
     else if (d.setAdd) { const i = d.setAdd.indexOf(':'), si = +d.setAdd.slice(0, i), id = d.setAdd.slice(i + 1); saveSets(l.id, l.sets.map((x, k) => (k === si ? { ...x, items: [...x.items, id] } : x))); b.blur(); renderSetlist(); const q = $(`[data-set-q="${si}"]`); q.focus({ preventScroll: true }); }
-    else if (d.itemDel) { saveSets(l.id, l.sets.map(x => ({ ...x, items: x.items.filter(i => i !== d.itemDel) }))); renderSetlist(); }
+    else if (d.itemDel) { const { si, i } = itemAt(b); saveSets(l.id, l.sets.map((x, k) => (k === si ? { ...x, items: x.items.filter((y, n) => n !== i || y !== d.itemDel) } : x))); renderSetlist(); }
     else if (d.setDel) { const x = l.sets[+d.setDel], go = () => { saveSets(l.id, l.sets.filter(y => y !== x)); renderSetlist(); }; x.items.length ? armConfirm(b, 'Sûr ?', go) : go(); }
     else if (d.ed2 === 'stage') stageList(l.id);
     else if (d.ed2 === 'print') openPrint();

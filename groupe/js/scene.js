@@ -3,9 +3,8 @@ const ST = { on: false, list: [], i: 0, size: Number(store.get('st_stage_size', 
 const CK = { ctx: null, timer: 0, next: 0, beat: 0 };
 async function openStage(songs) {
   if (!songs.length) { toast('Ajoute d\'abord des morceaux à la setlist'); return; }
-  ST.list = songs; ST.i = 0; ST.on = true; $('#stage').hidden = false; document.body.classList.add('noscroll');
-  try { document.documentElement.requestFullscreen?.().catch(() => {}); ST.lock = await navigator.wakeLock?.request('screen'); } catch (e) {}
-  renderStage();
+  ST.list = songs; ST.i = 0; ST.on = true; $('#stage').hidden = false; document.body.classList.add('noscroll'); renderStage();
+  try { document.documentElement.requestFullscreen?.().catch(() => {}); ST.lock = await navigator.wakeLock?.request('screen'); if (!ST.on) ST.lock?.release(); } catch (e) {}
 }
 function closeStage() { ST.on = false; clickStop(); $('#stage').hidden = true; document.body.classList.remove('noscroll'); try { ST.lock?.release(); ST.lock = null; if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} }
 function stageGo(d) { const n = ST.i + d; if (n < 0 || n >= ST.list.length) return; clickStop(); ST.i = n; renderStage(); }
