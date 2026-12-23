@@ -223,8 +223,8 @@ ROUTES.setlists = { t: 'Setlists', r: (el, id) => {
     const tot = all('setlists'), arch = tot.filter(x => x.archived), rows = (RP.arch ? arch : tot.filter(x => !x.archived)).sort((x, y) => (y.created || 0) - (x.created || 0));
     el.innerHTML = `${headHTML('Setlists', `<button class="v2-btn main" data-ls="new">${ico('plus')}Setlist</button>`, `<a class="v2-link" href="#auto">${ico('wand-sparkles')}Setlists auto</a>`)}
       ${arch.length ? `<div class="v2-tabs" role="tablist"><button role="tab" data-ls="active" aria-selected="${!RP.arch}">En cours <span>${tot.length - arch.length}</span></button><button role="tab" data-ls="arch" aria-selected="${RP.arch}">Archivées <span>${arch.length}</span></button></div>` : ''}
-      <ul class="v2-rows">${rows.map(x => `<li class="v2-row"><button class="v2-main" data-list="${x.id}"><span class="v2-art">${ico(x.locked ? 'lock' : 'list-ordered')}</span><span class="v2-txt"><span class="v2-l1"><b>${esc(x.name)}</b></span><span class="v2-l2"><span class="mono">${[plural(listCount(x), 'titre'), fmtDur(listDur(x)), x.sets.length > 1 ? `${x.sets.length} sets` : ''].filter(Boolean).join(' · ')}</span></span></span></button>
-        ${listCount(x) ? `<button class="v2-btn sq" data-list-stage="${x.id}" aria-label="Mode scène : ${esc(x.name)}">${ico('presentation')}</button>` : ''}</li>`).join('') || `<li class="v2-empty">${RP.arch ? 'Aucune setlist archivée.' : 'Aucune setlist. Crée la première pour ta prochaine répète ou ton prochain concert.'}</li>`}</ul>`;
+      <ul class="v2-rows">${rows.map(x => `<li class="v2-row"><button class="v2-main" data-list="${x.id}"><span class="v2-art">${ico(x.locked ? 'lock' : 'list-ordered')}</span><span class="v2-txt"><span class="v2-l1">${x.locked ? `<em class="v2-lk">${ico('lock')}</em>` : ''}<b>${esc(x.name)}</b></span><span class="v2-l2"><span class="mono">${[plural(listCount(x), 'titre'), fmtDur(listDur(x)), x.sets.length > 1 ? `${x.sets.length} sets` : ''].filter(Boolean).join(' · ')}</span></span></span></button>
+        ${listCount(x) ? `<a class="v2-btn sq" href="#imprimer/${x.id}" aria-label="Imprimer : ${esc(x.name)}">${ico('printer')}</a><button class="v2-btn sq" data-list-stage="${x.id}" aria-label="Mode scène : ${esc(x.name)}">${ico('presentation')}</button>` : ''}</li>`).join('') || `<li class="v2-empty">${RP.arch ? 'Aucune setlist archivée.' : 'Aucune setlist. Crée la première pour ta prochaine répète ou ton prochain concert.'}</li>`}</ul>`;
   }
 } };
 function renderEditor(el, l) {
@@ -306,7 +306,7 @@ ROUTES.auto = { t: 'Setlists auto', r: (el, id) => {
   const s = autoSongs(a), d = s.reduce((n, y) => n + (y.dur || 0), 0);
   el.innerHTML = `<div class="v2-crumb"><a class="v2-link back" href="#auto">${ico('chevron-left')}Setlists auto</a></div><div class="v2-head"><h2>${esc(a.name)}</h2><button class="v2-btn main" data-au="make" ${s.length ? '' : 'disabled'}>Créer une setlist</button></div>
     <p class="v2-sum">${esc(autoText(a))} · ${plural(s.length, 'titre')}${d ? ` · ${fmtDur(d)}` : ''}</p>
-    <div class="v2-acts"><button class="v2-btn" data-au="edit">${ico('sliders-horizontal')}Critères</button>${a.sort === 'random' ? `<button class="v2-btn" data-au="mix">${ico('shuffle')}Remélanger</button>` : ''}<button class="v2-btn" data-au="stage" ${s.length ? '' : 'disabled'}>${ico('presentation')}Scène</button></div>
+    <div class="v2-acts"><button class="v2-btn" data-au="edit">${ico('sliders-horizontal')}Critères</button>${a.sort === 'random' ? `<button class="v2-btn" data-au="mix">${ico('shuffle')}Remélanger</button>` : ''}<button class="v2-btn" data-au="print" ${s.length ? '' : 'disabled'}>${ico('printer')}Imprimer</button><button class="v2-btn" data-au="stage" ${s.length ? '' : 'disabled'}>${ico('presentation')}Scène</button></div>
     ${s.length ? `<ol class="v2-rows">${s.map((x, i) => `<li class="v2-row"><span class="v2-n mono">${i + 1}</span><button class="v2-main" data-song="${x.id}">${artHTML(x)}<span class="v2-txt"><span class="v2-l1"><b>${esc(x.title)}</b> <span>${esc(x.artist)}</span></span><span class="v2-l2">${(x.tags || []).map(tagHTML).join('')}<span class="mono">${songSub(x)}</span></span></span></button></li>`).join('')}</ol>` : emptyHTML('Aucun morceau ne correspond à ces critères.')}`;
 } };
 function openAuto(id) {
@@ -323,21 +323,6 @@ FORMS.auto = (f, id) => {
   const d = Object.fromEntries(['name', 'state', 'artist', 'tag', 'noTag', 'venue', 'sort'].map(k => [k, val(f, k)])); d.days = +val(f, 'days') || 0; d.max = +val(f, 'max') || 0;
   if (id) updDoc('autos', id, d); else { id = addDoc('autos', d); RP.c.autos.set(id, { id, ...d, created: Date.now() }); } v2Close(); go('auto/' + id);
 };
-
-/* ---------- Impression ---------- */
-const PR = Object.assign({ size: 22, dur: true, key: true, tags: true, notes: false }, (() => { try { return JSON.parse(store.get('v2_print', '{}')); } catch (e) { return {}; } })());
-function openPrint() {
-  const c = (k, l) => `<label class="v2-chk"><input type="checkbox" name="${k}" ${PR[k] ? 'checked' : ''}>${l}</label>`;
-  v2Open(`<h3>Imprimer la setlist</h3><form id="prForm">${c('dur', 'Durées')}${c('key', 'Tonalité et tempo')}${c('tags', 'Étiquettes')}${c('notes', 'Notes de jeu')}
-    <label class="v2-f">Taille du texte<select name="size" class="inp">${[[16, 'Petite'], [22, 'Moyenne'], [30, 'Grande'], [38, 'Très grande']].map(([v, l]) => `<option value="${v}" ${v === PR.size ? 'selected' : ''}>${l}</option>`).join('')}</select></label><button class="v2-btn main wide">Imprimer ou enregistrer en PDF</button></form>`, 'Imprimer la setlist');
-}
-function printList(f) {
-  ['dur', 'key', 'tags', 'notes'].forEach(k => (PR[k] = f.elements[k].checked)); PR.size = +f.elements.size.value; store.set('v2_print', JSON.stringify(PR)); v2Close();
-  const l = RP.lists.get(RP.list); let n = 0;
-  $('#printArea').style.fontSize = PR.size + 'px';
-  $('#printArea').innerHTML = `<h1>${esc(l.name)}</h1>${l.sets.map(x => `<section>${l.sets.length > 1 ? `<h2>${esc(x.name)}${PR.dur && setDur(x) ? ` <small>${fmtDur(setDur(x))}</small>` : ''}</h2>` : ''}<table>${x.items.map(i => RP.songs.get(i)).filter(Boolean).map(s => `<tr><td>${++n}</td><td><b>${esc(s.title)}</b>${PR.tags && (s.tags || []).length ? ` <em>${esc(s.tags.join(', '))}</em>` : ''}${PR.notes && s.notes ? `<p>${esc(s.notes)}</p>` : ''}</td><td>${PR.key ? esc([s.key ? keyShort(s.key) : '', s.bpm || ''].filter(Boolean).join(' · ')) : ''}</td><td>${PR.dur ? fmtDur(s.dur) : ''}</td></tr>`).join('')}</table></section>`).join('')}`;
-  window.print();
-}
 
 function bindRepertoire() {
   const songsEl = $('#v-morceaux'), listEl = $('#v-setlists'), autoEl = $('#v-auto'), dlg = $('#v2Dlg');
@@ -381,7 +366,7 @@ function bindRepertoire() {
   dlg.addEventListener('change', e => { if (e.target.matches('[data-sg-list]') && e.target.value) { addToList(e.target.value, [RP.open]); e.target.value = ''; } });
   dlg.addEventListener('submit', e => {
     e.preventDefault(); const f = e.target;
-    if (f.id === 'addForm') addSubmit(); else if (f.id === 'sgForm') songSave(f); else if (f.id === 'prForm') printList(f);
+    if (f.id === 'addForm') addSubmit(); else if (f.id === 'sgForm') songSave(f);
     else if (f.dataset.form) FORMS[f.dataset.form](f, f.dataset.id);
   });
   listEl.addEventListener('click', e => {
@@ -395,7 +380,7 @@ function bindRepertoire() {
     else if (d.itemDel) { const { si, i } = itemAt(b); saveSets(l.id, l.sets.map((x, k) => (k === si ? { ...x, items: x.items.filter((y, n) => n !== i || y !== d.itemDel) } : x))); renderSetlist(); }
     else if (d.setDel) { const x = l.sets[+d.setDel], go = () => { saveSets(l.id, l.sets.filter(y => y !== x)); renderSetlist(); }; x.items.length ? armConfirm(b, 'Sûr ?', go) : go(); }
     else if (d.ed2 === 'stage') stageList(l.id);
-    else if (d.ed2 === 'print') openPrint();
+    else if (d.ed2 === 'print') go('imprimer/' + l.id);
     else if (d.ed2 === 'share') shareList(l);
     else if (d.ed2 === 'com') { v2Open(`<h3>${esc(l.name)}</h3>${comHTML(l.id)}`, 'Commentaires'); comStart('setlists', l.id); }
     else if (d.ed2 === 'lock') rpLists().doc(l.id).update({ locked: !l.locked }).catch(rpFail);
@@ -416,7 +401,7 @@ function bindRepertoire() {
   bindDrag(listEl);
   const auAct = e => {
     const b = e.target.closest('[data-au]'); if (!b || b.disabled) return; const k = b.dataset.au, id = route().id, a = RP.c.autos.get(id);
-    if (k === 'new') openAuto(); else if (k === 'edit') openAuto(id); else if (k === 'stage') openStage(autoSongs(a));
+    if (k === 'new') openAuto(); else if (k === 'edit') openAuto(id); else if (k === 'stage') openStage(autoSongs(a)); else if (k === 'print') go('imprimer/' + id);
     else if (k === 'mix') updDoc('autos', id, { seed: String(Date.now()) }); else if (k === 'make') { goList(createList(a.name, autoSongs(a).map(s => s.id))); toast('Setlist créée : tu peux la réorganiser'); }
     else if (k === 'del') armConfirm(b, 'Confirmer la suppression ?', () => { delDoc('autos', id); v2Close(); go('auto'); });
   };
