@@ -1,4 +1,4 @@
-/* Le QG — impression des setlists.
+/* Le QG — impression des setlists. (Ne pas nommer ce fichier « impression.js » : les bloqueurs de publicité refusent ce nom.)
    prLayout() place textes et rectangles en millimètres sur des pages A4. Les mêmes pages servent à l'aperçu,
    à l'impression (SVG) et au fichier PDF : ce qu'on voit est ce qui sort de l'imprimante. */
 'use strict';
