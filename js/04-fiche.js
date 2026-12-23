@@ -281,7 +281,8 @@ function setView(v) {
   if (v === 'backing') { v = 'analyzer'; setTimeout(() => setTab('backing'), 0); }
   if (v === 'tools') v = 'metro';
   if (v === 'piano' || v === 'guitar') { COURS.inst = v; store.set('st_cours_inst', v); v = 'cours'; }
-  if (!['analyzer', 'setlist', 'progress', 'metro', 'tuner', 'jams', 'cours', 'credits'].includes(v)) v = 'analyzer';
+  v = rpGate(v);
+  if (!['login', 'songs', 'groupe', 'analyzer', 'setlist', 'progress', 'metro', 'tuner', 'jams', 'cours', 'credits'].includes(v)) v = 'analyzer';
   const pianoOn = v === 'cours' && COURS.inst === 'piano', guitarOn = v === 'cours' && COURS.inst === 'guitar';
   const changed = document.body.dataset.view && document.body.dataset.view !== v;
   document.body.dataset.view = v;
@@ -293,7 +294,9 @@ function setView(v) {
   $('#view-analyzer').classList.toggle('hidden', v !== 'analyzer');
   $('#view-metro').classList.toggle('hidden', v !== 'metro');
   $('#view-tuner').classList.toggle('hidden', v !== 'tuner');
-  $('#view-setlist').classList.toggle('hidden', v !== 'setlist');
+  ['login', 'songs', 'setlist', 'groupe'].forEach(k => $('#view-' + k).classList.toggle('hidden', v !== k));
+  if (v === 'songs') renderSongs();
+  if (v === 'analyzer') renderLib();
   $('#view-cours').classList.toggle('hidden', v !== 'cours');
   $('#view-progress').classList.toggle('hidden', v !== 'progress');
   $('#view-jams').classList.toggle('hidden', v !== 'jams');
@@ -313,12 +316,12 @@ function setView(v) {
     b.setAttribute('aria-current', on ? 'page' : 'false');
     b.className = 'view-btn h-9 px-3.5 rounded-lg text-sm font-semibold flex items-center gap-2 transition ' + (on ? 'bg-white/10 text-white' : 'text-white/50 hover:text-white');
   });
-  $('#brandSub').textContent = { analyzer: 'Analyseur musical', setlist: 'Setlist', progress: 'Mon suivi', metro: 'Métronome', tuner: 'Accordeur', jams: 'Backing tracks', cours: 'Cours', credits: 'Crédits' }[v];
+  $('#brandSub').textContent = { login: 'Connexion', songs: 'Répertoire', groupe: 'Groupe', analyzer: 'Analyseur musical', setlist: 'Setlists', progress: 'Mon suivi', metro: 'Métronome', tuner: 'Accordeur', jams: 'Backing tracks', cours: 'Cours', credits: 'Crédits' }[v];
   $('#rack').classList.toggle('hidden', v !== 'analyzer');
   if (v !== 'analyzer') hideTooltip();
 }
-const routeFromHash = () => { if (location.hash.startsWith('#morceau=')) { importFromHash(); return; } setView({ '#backing': 'backing', '#setlist': 'setlist', '#suivi': 'progress', '#jams': 'jams', '#outils': 'metro', '#metronome': 'metro', '#accordeur': 'tuner', '#cours': 'cours', '#guitare': 'guitar', '#piano': 'piano', '#credits': 'credits' }[location.hash] || (location.hash === '#analyseur' ? 'analyzer' : 'metro')); };
-const VIEW_HASH = { tools: '#outils', analyzer: '#analyseur', setlist: '#setlist', progress: '#suivi', jams: '#jams', metro: '#metronome', tuner: '#accordeur', cours: '#cours', credits: '#credits' };
+const routeFromHash = () => { if (location.hash.startsWith('#morceau=')) { importFromHash(); return; } if (!location.hash) { setView(store.get('v2_skip', '') && !(AC.ready && acctOk()) ? 'metro' : 'songs'); return; } setView({ '#morceaux': 'songs', '#groupe': 'groupe', '#connexion': 'login', '#backing': 'backing', '#setlist': 'setlist', '#suivi': 'progress', '#jams': 'jams', '#outils': 'metro', '#metronome': 'metro', '#accordeur': 'tuner', '#cours': 'cours', '#guitare': 'guitar', '#piano': 'piano', '#credits': 'credits' }[location.hash] || (location.hash === '#analyseur' ? 'analyzer' : 'metro')); };
+const VIEW_HASH = { tools: '#outils', analyzer: '#analyseur', songs: '#morceaux', groupe: '#groupe', login: '#connexion', setlist: '#setlist', progress: '#suivi', jams: '#jams', metro: '#metronome', tuner: '#accordeur', cours: '#cours', credits: '#credits' };
 // Navigation immédiate au toucher (l'adresse suit, pour garder les liens)
 document.addEventListener('click', e => {
   const vb = e.target.closest('a[data-view]'); if (!vb) return;

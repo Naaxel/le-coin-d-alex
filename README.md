@@ -12,6 +12,14 @@ Ouvrez `index.html` via GitHub Pages (https) pour que le micro de l'accordeur fo
 Hors de Claude, l'analyse de nouveaux morceaux utilise l'IA de votre choix (Gemini, Mistral, Groq, OpenRouter, OpenAI, Claude API, DeepSeek) avec votre clé : voir le [tuto](tuto-ia.html).
 
 
+## V2 : le répertoire du groupe
+
+- **Connexion avec Google** dès l'accueil (e-mail possible, obligatoire dans l'appli Android) ; les outils restent utilisables sans compte.
+- **Morceaux** partagés avec le groupe : Validés, En travail, Idées, Refusés ; votes, commentaires, étiquettes, durée, tonalité, tempo, notes de jeu et grille d'accords. Pochette et durée viennent de la recherche publique d'Apple Music.
+- **Setlists** en plusieurs sets : glisser-déposer (souris, doigt ou flèches du clavier), durée totale, verrou, copie, archives, impression et mode Scène.
+- **Mon espace** : le même répertoire, pour soi seul. Les morceaux et setlists de la V1 se reprennent en un bouton.
+- Données : `bands/{id}/songs` et `bands/{id}/setlists` (ou `users/{uid}/…`), protégées par `firestore.rules`.
+
 ## Nouveautés
 
 - **Boucle A-B et vitesse** sur les vidéos YouTube (lecteur flottant), **vérification automatique des fiches**, **accordages alternatifs** dans les fiches, **mode hors ligne** renforcé.
@@ -39,4 +47,5 @@ Les grilles d'accords sont indicatives ; aucune parole ni partition protégée n
 - `index.html` : la page (structure HTML)
 - `css/tailwind.css` : styles Tailwind compilés · `css/app.css` : styles propres à l'appli
 - `js/01-base.js` … `js/09-jams-lecteur.js` : la logique, découpée par partie (audio, métronome, accordeur, fiche, piano, bibliothèque et cours, comptes, suivi, jams et lecteur vidéo), chargée dans l'ordre
+- `js/08b-repertoire.js` et `css/v2.css` : connexion, morceaux et setlists de la V2
 - `sw.js` : fonctionnement hors ligne · `android/` : l'appli Android

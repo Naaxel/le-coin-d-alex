@@ -210,7 +210,7 @@ function syncApplied() {
   // Recharge l'écran courant avec les données reçues de l'autre appareil
   const v = document.body.dataset.view; toast('Données synchronisées');
   try { SL.lists = (JSON.parse(store.get('st_setlists', 'null')) || SL).lists || SL.lists; } catch (e) {}
-  if (v === 'progress') renderProgress(); else if (v === 'setlist') renderSetlist();
+  if (v === 'progress') renderProgress(); else if (v === 'songs') rpRender();
 }
 function syncLabel() {
   if (!FIREBASE_CONFIG) return '';
@@ -218,7 +218,7 @@ function syncLabel() {
   return SYNC.err ? `☁️ ${SYNC.err}` : `☁️ Synchronisé${SYNC.last ? ' à ' + new Date(SYNC.last).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : ''}`;
 }
 function syncRefresh() { const el = $('#lgSync'); if (el) el.innerHTML = syncLabel(); const a = $('#acSyncLine'); if (a) a.innerHTML = syncLabel(); }
-document.addEventListener('click', e => { if (e.target.closest('[data-goto-acct]')) { setView('setlist'); setTimeout(() => $('#acctCard').scrollIntoView({ block: 'center' }), 50); } });
+document.addEventListener('click', e => { if (e.target.closest('[data-goto-acct]')) { setView(AC.user ? 'groupe' : 'login'); } });
 
 
 /* =====================================================================

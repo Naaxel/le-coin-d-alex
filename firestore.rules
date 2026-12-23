@@ -35,7 +35,8 @@ service cloud.firestore {
       allow delete: if superAdmin() || (signedIn() && uid() in resource.data.admins);
 
       // Données partagées du groupe (répertoire, setlists, agenda) : réservées aux membres
-      match /{doc=**} {
+      // ({col}/… : ne couvre pas le document du groupe lui-même, sinon un simple membre pourrait se nommer admin)
+      match /{col}/{doc=**} {
         allow read, write: if superAdmin() || (signedIn() && uid() in get(/databases/$(db)/documents/bands/$(band)).data.members);
       }
     }

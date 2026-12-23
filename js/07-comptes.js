@@ -152,27 +152,28 @@ async function acctEmail(create) {
 /* Groupes : bands/{id} { name, members:[uid], admins:[uid], info:{uid:{n,p}}, invite } ; invites/{token} { band } */
 function acctWatch() {
   if (AC.unsub) { AC.unsub(); AC.unsub = null; }
+  AC.bandsReady = false;
   if (!acctOk()) { AC.bands = []; syncStop(); renderAcct(); return; }
   syncStart();
   AC.unsub = AC.db.collection('bands').where('members', 'array-contains', AC.user.uid).onSnapshot(s => {
-    AC.bands = s.docs.map(d => ({ id: d.id, ...d.data() }));
+    AC.bands = s.docs.map(d => ({ id: d.id, ...d.data() })); AC.bandsReady = true;
     if (!AC.bands.find(b => b.id === AC.cur)) AC.cur = AC.bands[0] ? AC.bands[0].id : '';
     store.set('st_band', AC.cur); renderAcct();
-  }, () => renderAcct());
+  }, () => { AC.bandsReady = true; renderAcct(); });
   acctJoinPending();
 }
 const me = () => ({ n: AC.user.displayName || (AC.user.email || '').split('@')[0], p: AC.user.photoURL || '' });
 async function acctCreateBand() {
   const name = $('#acBand').value.trim(); if (!name) return;
   const uid = AC.user.uid, ref = await AC.db.collection('bands').add({ name, members: [uid], admins: [uid], info: { [uid]: me() }, invite: null, created: Date.now() });
-  AC.cur = ref.id; store.set('st_band', AC.cur); toast(`Groupe « ${name} » créé`);
+  AC.cur = ref.id; store.set('st_band', AC.cur); store.set('v2_perso', ''); renderAcct(); toast(`Groupe « ${name} » créé`);
 }
 const bandCur = () => AC.bands.find(b => b.id === AC.cur);
 const isAdmin = b => b && b.admins.includes(AC.user.uid);
 async function acctInvite() {
   const b = bandCur(); let t = b.invite;
   if (!t) { t = Array.from(crypto.getRandomValues(new Uint8Array(12)), x => (x % 36).toString(36)).join(''); await AC.db.collection('invites').doc(t).set({ band: b.id }); await AC.db.collection('bands').doc(b.id).update({ invite: t }); }
-  const url = SITE_URL + '#rejoindre=' + t, text = `Rejoins « ${b.name} » sur Le coin d'Alex`;
+  const url = siteBase() + '#rejoindre=' + t, text = `Rejoins « ${b.name} » sur Le coin d'Alex`;
   try { if (navigator.share) { await navigator.share({ title: text, text, url }); return; } } catch (e) { if (e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(url); toast('Lien d\'invitation copié : envoie-le au groupe'); } catch (e) { window.prompt('Lien d\'invitation :', url); }
 }
@@ -184,7 +185,7 @@ async function acctJoinPending() {
     const inv = await AC.db.collection('invites').doc(t).get(); if (!inv.exists) { toast('Ce lien d\'invitation n\'est plus valable'); return; }
     const id = inv.data().band, uid = AC.user.uid;
     await AC.db.collection('bands').doc(id).update({ members: firebase.firestore.FieldValue.arrayUnion(uid), [`info.${uid}`]: me(), joinToken: t });
-    AC.cur = id; store.set('st_band', id); toast('Bienvenue dans le groupe !');
+    AC.cur = id; store.set('st_band', id); store.set('v2_perso', ''); renderAcct(); toast('Bienvenue dans le groupe !');
   } catch (e) { toast('Impossible de rejoindre ce groupe'); }
 }
 async function acctMember(uid, act) {
@@ -195,6 +196,7 @@ async function acctMember(uid, act) {
 }
 function renderAcct() {
   const el = $('#acctCard'); if (!el || !FIREBASE_CONFIG) return;
+  rpScopeCheck();
   if (typeof renderSuper === 'function') renderSuper();
   el.classList.remove('hidden');
   const msg = AC.msg ? `<p class="text-sm text-rose-300 mt-2">${esc(AC.msg)}</p>` : '';
@@ -240,7 +242,7 @@ function renderAcct() {
 function bindAcct() {
   if (!FIREBASE_CONFIG) return;
   const m = /^#rejoindre=([a-z0-9]+)$/.exec(location.hash);
-  if (m) { store.set('st_join', m[1]); try { history.replaceState(null, '', '#setlist'); } catch (e) {} setTimeout(() => setView('setlist'), 0); }
+  if (m) { store.set('st_join', m[1]); try { history.replaceState(null, '', '#morceaux'); } catch (e) {} }
   fbLoad().catch(() => { AC.ready = true; AC.msg = 'Connexion au service de comptes impossible.'; renderAcct(); });
   $('#acctCard').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return; const id = b.id; AC.msg = '';
