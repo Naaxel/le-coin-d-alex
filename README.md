@@ -12,14 +12,6 @@ Ouvrez `index.html` via GitHub Pages (https) pour que le micro de l'accordeur fo
 Hors de Claude, l'analyse de nouveaux morceaux utilise l'IA de votre choix (Gemini, Mistral, Groq, OpenRouter, OpenAI, Claude API, DeepSeek) avec votre clé : voir le [tuto](tuto-ia.html).
 
 
-## V2 : le répertoire du groupe
-
-- **Connexion avec Google** dès l'accueil (e-mail possible, obligatoire dans l'appli Android) ; les outils restent utilisables sans compte.
-- **Morceaux** partagés avec le groupe : Validés, En travail, Idées, Refusés ; votes, commentaires, étiquettes, durée, tonalité, tempo, notes de jeu et grille d'accords. Pochette et durée viennent de la recherche publique d'Apple Music.
-- **Setlists** en plusieurs sets : glisser-déposer (souris, doigt ou flèches du clavier), durée totale, verrou, copie, archives, impression et mode Scène.
-- **Mon espace** : le même répertoire, pour soi seul. Les morceaux et setlists de la V1 se reprennent en un bouton.
-- Données : `bands/{id}/songs` et `bands/{id}/setlists` (ou `users/{uid}/…`), protégées par `firestore.rules`.
-
 ## Nouveautés
 
 - **Boucle A-B et vitesse** sur les vidéos YouTube (lecteur flottant), **vérification automatique des fiches**, **accordages alternatifs** dans les fiches, **mode hors ligne** renforcé.
@@ -34,6 +26,14 @@ Hors de Claude, l'analyse de nouveaux morceaux utilise l'IA de votre choix (Gemi
 - **Piano** : leçons main gauche et rythmes d'accompagnement.
 - **Réglages** : sauvegarde exportable/importable et téléchargement complet pour le hors-ligne.
 
+## Groupe (V2, dossier `groupe/`)
+
+Appli à part, réservée à la vie du groupe et connectée avec un compte Google : répertoire (avancement, votes, étiquettes, commentaires), setlists et setlists automatiques, événements et calendrier, lieux, absences, membres, discussions, cagnotte et sondages. Elle utilise le même projet Firebase et les mêmes groupes que l'appli principale, et ne charge aucun de ses scripts.
+
+- `js/base.js` : outils communs, grilles, navigation par adresse (`#morceaux`, `#evenements/…`) · `js/comptes.js` : connexion et membres · `js/repertoire.js` : morceaux et setlists · `js/vie.js` : accueil, agenda, cagnotte, discussions, sondages · `js/scene.js` : mode scène
+- Données : sous-collections de `bands/{id}`, décrites en tête de `repertoire.js` et `vie.js` ; accès réservé aux membres par `firestore.rules`.
+- `sw.js` : augmenter `CACHE` quand la liste des fichiers change.
+
 ## Crédits sons
 - Batterie : Virtuosity Drums © Versilian Studios, licence CC0 (domaine public).
 - Guitare, basse et kit de secours : Fluid (R3) SoundFont © Frank Wen, licence MIT ; conversion MIDI.js par Benjamin Gleitzman (midi-js-soundfonts), licence CC BY 3.0.
@@ -47,5 +47,4 @@ Les grilles d'accords sont indicatives ; aucune parole ni partition protégée n
 - `index.html` : la page (structure HTML)
 - `css/tailwind.css` : styles Tailwind compilés · `css/app.css` : styles propres à l'appli
 - `js/01-base.js` … `js/09-jams-lecteur.js` : la logique, découpée par partie (audio, métronome, accordeur, fiche, piano, bibliothèque et cours, comptes, suivi, jams et lecteur vidéo), chargée dans l'ordre
-- `js/08b-repertoire.js` et `css/v2.css` : connexion, morceaux et setlists de la V2
 - `sw.js` : fonctionnement hors ligne · `android/` : l'appli Android

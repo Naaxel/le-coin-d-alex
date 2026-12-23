@@ -22,13 +22,12 @@ function keyOf(k, t) { const p = parsePc(k || ''); return p ? XNAMES[(p.pc + t +
 const LIB_KEY = 'st_library';
 const songId = s => `${s.title}|${s.artist}`.toLowerCase().replace(/\s+/g, ' ').trim();
 function libAll() { try { return JSON.parse(store.get(LIB_KEY, '[]')) || []; } catch (e) { return []; } }
-function libWrite(a) { try { localStorage.setItem(LIB_KEY, JSON.stringify(a)); return true; } catch (e) { toast('Mémoire pleine : supprime quelques fiches dans l\'Analyseur'); return false; } }
+function libWrite(a) { try { localStorage.setItem(LIB_KEY, JSON.stringify(a)); return true; } catch (e) { toast('Mémoire pleine : supprime quelques morceaux dans Setlist'); return false; } }
 function libSave(s) {
   if (!s || !s.title) return;
   const a = libAll(), id = songId(s), i = a.findIndex(x => x.id === id), e = { id, at: Date.now(), song: s };
   if (i >= 0) a.splice(i, 1);
   a.unshift(e); libWrite(a.slice(0, 80)); store.set('st_last_song', id);
-  if (document.body.dataset.view === 'analyzer') renderLib();
 }
 function libGet(id) { const e = libAll().find(x => x.id === id); return e ? e.song : null; }
 function revive(raw) { const s = normalizeSong(raw); if (raw && raw.view) s.view = { t: raw.view.t || 0, capo: raw.view.capo || 0 }; if (raw && raw.checked) s.checked = true; if (raw && raw.bpm && !raw.bpmGuess) delete s.bpmGuess; return s; }
@@ -55,7 +54,7 @@ function songToolsHTML() {
   const act = (a, icon, label) => `<button data-song-act="${a}" class="h-10 px-3 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 text-xs font-semibold flex items-center gap-1.5 shrink-0"><i data-lucide="${icon}" class="w-4 h-4"></i>${label}</button>`;
   return `<div class="flex flex-wrap items-center gap-2 mt-3">
     ${step('xp', v.t, 'Ton')}${step('capo', v.capo, 'Capo')}
-    ${act('share', 'share-2', 'Partager')}${act('setlist', 'list-plus', 'Répertoire')}${act('stage', 'presentation', 'Scène')}
+    ${act('share', 'share-2', 'Partager')}${act('setlist', 'list-plus', 'Setlist')}${act('stage', 'presentation', 'Scène')}
   </div>${v.t || v.capo ? `<p class="text-[11px] text-white/45 mt-1.5">${v.t ? `Transposé de ${v.t > 0 ? '+' : ''}${v.t} demi-ton${Math.abs(v.t) > 1 ? 's' : ''} (${esc(keyOf(song.key, v.t))}). ` : ''}${v.capo ? `Capo en case ${v.capo} : les accords affichés sont les formes à jouer.` : ''}</p>` : ''}`;
 }
 
@@ -89,7 +88,6 @@ function editSection(i, btn) {
 /* Lien de partage : la fiche compressée dans l'adresse */
 const SITE_URL = 'https://naaxel.github.io/le-coin-d-alex/';
 const b64u = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
-const siteBase = () => (/github\.io$|localhost$/.test(location.hostname) ? location.origin + location.pathname : SITE_URL);
 async function packSong(s) {
   const json = JSON.stringify(s);
   if (window.CompressionStream) {
@@ -105,7 +103,8 @@ async function unpackSong(str) {
   return JSON.parse(new TextDecoder().decode(u8));
 }
 async function shareSong() {
-  const url = siteBase() + '#morceau=' + await packSong(song);
+  const base = /github\.io$|localhost$/.test(location.hostname) ? location.origin + location.pathname : SITE_URL;
+  const url = base + '#morceau=' + await packSong(song);
   const title = `${song.title} — ${song.artist}`;
   try { if (navigator.share) { await navigator.share({ title, text: `Grille de « ${song.title} » sur Le coin d'Alex`, url }); return; } }
   catch (e) { if (e && e.name === 'AbortError') return; }
@@ -125,15 +124,71 @@ async function importFromHash() {
    SETLIST + MODE SCÈNE
    ===================================================================== */
 const SL = (() => { try { const d = JSON.parse(store.get('st_setlists', 'null')); if (d && d.lists && d.lists.length) return d; } catch (e) {} return { cur: 's1', lists: [{ id: 's1', name: 'Ma setlist', items: [] }] }; })();
-function songMeta(s) { const v = s.view || { t: 0, capo: 0 }; return [s.bpm ? `${s.bpm} BPM` : '', keyOf(s.key, v.t), s.tuning, v.capo ? `capo ${v.capo}` : ''].filter(Boolean).join(' · '); }
+const slSave = () => store.set('st_setlists', JSON.stringify(SL));
+const slCur = () => SL.lists.find(l => l.id === SL.cur) || SL.lists[0];
+function songMeta(s) { const v = s.view || { t: 0, capo: 0 }; return [`${s.bpm} BPM`, keyOf(s.key, v.t), s.tuning, v.capo ? `capo ${v.capo}` : ''].filter(Boolean).join(' · '); }
 function armConfirm(btn, label, fn) {
   if (btn.dataset.armed) { delete btn.dataset.armed; fn(); return; }
-  const old = btn.innerHTML; btn.dataset.armed = '1'; btn.textContent = label;
-  setTimeout(() => { if (btn.dataset.armed) { delete btn.dataset.armed; btn.innerHTML = old; } }, 3000);
+  const old = btn.textContent; btn.dataset.armed = '1'; btn.textContent = label;
+  setTimeout(() => { if (btn.dataset.armed) { delete btn.dataset.armed; btn.textContent = old; } }, 3000);
 }
+function renderSetlist() {
+  const cur = slCur(), lib = libAll(), byId = Object.fromEntries(lib.map(e => [e.id, e.song]));
+  $('#slSelect').innerHTML = SL.lists.map(l => `<option value="${l.id}" ${l.id === cur.id ? 'selected' : ''}>${esc(l.name)} (${l.items.length})</option>`).join('');
+  $('#slName').value = cur.name;
+  $('#slCount').textContent = cur.items.length ? `${cur.items.length} morceau${cur.items.length > 1 ? 'x' : ''}` : '';
+  $('#slItems').innerHTML = cur.items.length ? cur.items.map((id, i) => {
+    const s = byId[id];
+    return `<li class="flex items-center gap-1.5 rounded-xl bg-black/30 border border-white/10 p-2">
+      <span class="mono w-6 text-center text-red-300 text-sm shrink-0">${i + 1}</span>
+      <button data-sl-open="${esc(id)}" class="min-w-0 flex-1 text-left" ${s ? '' : 'disabled'}>
+        <div class="font-semibold text-sm truncate">${s ? esc(s.title) : 'Morceau supprimé'}</div>
+        <div class="text-[11px] text-white/45 truncate">${s ? esc(s.artist + ' · ' + songMeta(s)) : ''}</div></button>
+      <button data-sl-stage="${i}" class="w-8 h-8 rounded-lg bg-white/5 text-xs shrink-0" title="Scène à partir d'ici">▶</button>
+      <button data-sl-up="${i}" class="w-8 h-8 rounded-lg bg-white/5 shrink-0" aria-label="Monter" ${i ? '' : 'disabled style="opacity:.3"'}>↑</button>
+      <button data-sl-down="${i}" class="w-8 h-8 rounded-lg bg-white/5 shrink-0" aria-label="Descendre" ${i < cur.items.length - 1 ? '' : 'disabled style="opacity:.3"'}>↓</button>
+      <button data-sl-rm="${i}" class="w-8 h-8 rounded-lg bg-white/5 text-white/60 shrink-0" aria-label="Retirer">✕</button></li>`;
+  }).join('') : '<li class="text-sm text-white/45 py-6 text-center">Setlist vide : ajoute des morceaux depuis « Mes morceaux », ou depuis l\'Analyseur avec le bouton Setlist.</li>';
+  const f = ($('#slFilter').value || '').toLowerCase();
+  const shown = lib.filter(e => !f || (e.song.title + ' ' + e.song.artist).toLowerCase().includes(f));
+  $('#slLibrary').innerHTML = shown.length ? shown.map(e => {
+    const inSl = cur.items.includes(e.id);
+    return `<li class="flex items-center gap-1.5 rounded-xl bg-black/30 border border-white/10 p-2">
+      <button data-sl-add="${esc(e.id)}" class="w-9 h-9 rounded-lg ${inSl ? 'bg-emerald-500/15 text-emerald-300' : 'bg-red-600/20 text-red-200'} font-bold shrink-0" aria-label="Ajouter à la setlist" ${inSl ? 'disabled' : ''}>${inSl ? '✓' : '+'}</button>
+      <button data-sl-open="${esc(e.id)}" class="min-w-0 flex-1 text-left"><div class="font-semibold text-sm truncate">${esc(e.song.title)}</div><div class="text-[11px] text-white/45 truncate">${esc(e.song.artist + ' · ' + songMeta(e.song))}</div></button>
+      <button data-lib-del="${esc(e.id)}" class="h-8 px-2 rounded-lg bg-white/5 text-[11px] text-white/50 shrink-0">Suppr.</button></li>`;
+  }).join('') : `<li class="text-sm text-white/45 py-6 text-center">${lib.length ? 'Aucun résultat' : 'Aucun morceau pour l\'instant : analyse un morceau dans l\'Analyseur, il apparaîtra ici.'}</li>`;
+}
+function bindSetlist() {
+  $('#slSelect').addEventListener('change', e => { SL.cur = e.target.value; slSave(); renderSetlist(); });
+  $('#slName').addEventListener('change', e => { slCur().name = e.target.value.trim() || 'Setlist'; slSave(); renderSetlist(); });
+  $('#slNew').addEventListener('click', () => { const id = 's' + Date.now(); SL.lists.push({ id, name: `Setlist ${SL.lists.length + 1}`, items: [] }); SL.cur = id; slSave(); renderSetlist(); $('#slName').focus(); $('#slName').select(); });
+  $('#slDelete').addEventListener('click', e => armConfirm(e.currentTarget, 'Confirmer ?', () => {
+    SL.lists = SL.lists.filter(l => l.id !== slCur().id);
+    if (!SL.lists.length) SL.lists.push({ id: 's1', name: 'Ma setlist', items: [] });
+    SL.cur = SL.lists[0].id; slSave(); renderSetlist();
+  }));
+  $('#slFilter').addEventListener('input', renderSetlist);
+  $('#slStage').addEventListener('click', () => openStage(slCur().items, 0));
+  $('#view-setlist').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || b.disabled) return;
+    const cur = slCur(), d = b.dataset;
+    if (d.slOpen) openSong(d.slOpen);
+    else if (d.slAdd) { cur.items.push(d.slAdd); slSave(); renderSetlist(); }
+    else if (d.slRm !== undefined) { cur.items.splice(+d.slRm, 1); slSave(); renderSetlist(); }
+    else if (d.slUp !== undefined) { const i = +d.slUp; [cur.items[i - 1], cur.items[i]] = [cur.items[i], cur.items[i - 1]]; slSave(); renderSetlist(); }
+    else if (d.slDown !== undefined) { const i = +d.slDown; [cur.items[i + 1], cur.items[i]] = [cur.items[i], cur.items[i + 1]]; slSave(); renderSetlist(); }
+    else if (d.slStage !== undefined) openStage(cur.items, +d.slStage);
+    else if (d.libDel) armConfirm(b, 'Sûr ?', () => {
+      libWrite(libAll().filter(x => x.id !== d.libDel));
+      SL.lists.forEach(l => (l.items = l.items.filter(x => x !== d.libDel))); slSave(); renderSetlist();
+    });
+  });
+}
+
 const ST = { on: false, list: [], i: 0, size: Number(store.get('st_stage_size', '1')) || 1, n: 0, pos: -1 };
-function openStage(ids, start, get = libGet) {
-  ST.get = get; ST.list = ids.filter(id => get(id));
+function openStage(ids, start) {
+  ST.list = ids.filter(id => libGet(id));
   if (!ST.list.length) { toast('Ajoute d\'abord des morceaux à la setlist'); return; }
   ST.i = clamp(start || 0, 0, ST.list.length - 1); ST.on = true;
   const el = $('#stage'); el.classList.remove('hidden'); el.classList.add('flex');
@@ -147,18 +202,16 @@ function closeStage() {
 }
 function stageGo(d) { const n = ST.i + d; if (n < 0 || n >= ST.list.length) return; if (M.running) stopMetro(); ST.i = n; renderStage(); }
 function renderStage() {
-  const s = ST.get(ST.list[ST.i]); if (!s) return;
+  const s = libGet(ST.list[ST.i]); if (!s) return;
   const v = s.view || { t: 0, capo: 0 }, shape = c => xpose(c, v.t - v.capo), z = ST.size;
   $('#stPos').textContent = `${ST.i + 1}/${ST.list.length}`;
   $('#stTitle').textContent = `${s.title} — ${s.artist}`;
-  $('#stMeta').textContent = [s.timeSignature, songMeta(s)].filter(Boolean).join(' · ');
+  $('#stMeta').textContent = `${s.timeSignature || '4/4'} · ${songMeta(s)}`;
   let k = 0;
-  const notes = s.notes ? `<p class="text-white/75 mb-5" style="white-space:pre-wrap;font-size:calc(${z} * clamp(1rem, 3vw, 1.4rem))">${esc(s.notes)}</p>` : '';
-  const solo = (s.sections || []).length ? '' : `<div class="text-center font-extrabold" style="padding:12vh 0 8vh;font-size:calc(${z} * clamp(2rem, 9vw, 5rem));line-height:1.1">${esc(s.title)}</div>`;
-  $('#stBody').innerHTML = solo + notes + (s.sections || []).map(sec => `<div class="mb-5">
+  $('#stBody').innerHTML = (s.sections || []).map(sec => `<div class="mb-5">
       <div class="text-red-300 uppercase tracking-wider font-bold" style="font-size:calc(${z} * clamp(.75rem, 2.6vw, 1.1rem))">${esc(sec.name)}</div>
       <div class="grid grid-cols-4 gap-1.5 sm:gap-2 mt-1.5">${sec.bars.map(bar => `<div class="st-bar" data-stb="${k++}" style="font-size:calc(${z} * clamp(.95rem, 4.1vw, 2.3rem))">${barChords(bar).map(c => `<span>${esc(parseChord(c) ? shape(c) : c)}</span>`).join('') || '—'}</div>`).join('')}</div></div>`).join('')
-    + (ST.i < ST.list.length - 1 ? `<button id="stNextBig" class="w-full py-4 rounded-2xl border border-white/15 bg-white/5 text-white/70 font-semibold">Suivant : ${esc(ST.get(ST.list[ST.i + 1]).title)} ›</button>` : '<div class="text-center text-white/40 py-4">Fin de la setlist</div>');
+    + (ST.i < ST.list.length - 1 ? `<button id="stNextBig" class="w-full py-4 rounded-2xl border border-white/15 bg-white/5 text-white/70 font-semibold">Suivant : ${esc(libGet(ST.list[ST.i + 1]).title)} ›</button>` : '<div class="text-center text-white/40 py-4">Fin de la setlist</div>');
   ST.n = k; ST.pos = -1;
   stClickLabel();
   $('#stBody').scrollTo(0, 0);
@@ -180,9 +233,9 @@ function bindStage() {
   $('#stSmaller').addEventListener('click', () => { ST.size = Math.max(0.6, +(ST.size - 0.15).toFixed(2)); store.set('st_stage_size', ST.size); renderStage(); });
   $('#stClick').addEventListener('click', async () => {
     if (M.running) { stopMetro(); stClickLabel(); $$('#stBody .st-bar.on').forEach(x => x.classList.remove('on')); return; }
-    const s = ST.get(ST.list[ST.i]); const sig = /^(\d+)\s*\/\s*(\d+)/.exec(s.timeSignature || '');
+    const s = libGet(ST.list[ST.i]); const sig = /^(\d+)\s*\/\s*(\d+)/.exec(s.timeSignature || '');
     if (sig) setSignature(+sig[1], +sig[2], +sig[1] === M.num && +sig[2] === M.den);
-    if (s.bpm) setBpm(s.bpm); ST.pos = -1; await startMetro(); stClickLabel();
+    setBpm(s.bpm); ST.pos = -1; await startMetro(); stClickLabel();
   });
   // Pédalier Bluetooth / clavier : flèches et Page suivante
   document.addEventListener('keydown', e => {
@@ -527,8 +580,8 @@ function bindExtras() {
     else if (d.cpattern) playPattern(d.cpattern);
     else if (d.bt === 'midi') { connectMidi(false).then(renderBtKeys); }
     else if (d.songAct === 'share') shareSong();
-    else if (d.songAct === 'setlist') { libSave(song); rpAddFiche(song); }
-    else if (d.songAct === 'stage') { libSave(song); openStage([songId(song)], 0); }
+    else if (d.songAct === 'setlist') { libSave(song); const c = slCur(), id = songId(song); if (!c.items.includes(id)) { c.items.push(id); slSave(); } toast(`Ajouté à « ${c.name} »`); }
+    else if (d.songAct === 'stage') { libSave(song); const c = slCur(), id = songId(song), i = c.items.indexOf(id); i >= 0 ? openStage(c.items, i) : openStage([id], 0); }
   });
   document.addEventListener('change', e => {
     const el = e.target.closest('[data-bt="acc"],[data-bt="accstep"],[data-bt="accto"]'); if (!el) return;

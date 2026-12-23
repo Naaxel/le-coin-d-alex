@@ -233,7 +233,7 @@ bindBacking();
 renderLeds();
 renderMetroUI();
 { const raw = libGet(store.get('st_last_song', '')); loadSong(raw ? revive(raw) : normalizeSong(PURPLE_RAIN)); }
-bindRepertoire();
+bindSetlist();
 bindStage();
 bindExtras();
 bindLearnPick();

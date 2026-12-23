@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Le coin d'Alex — Répertoire et setlists du groupe</title>
+<title>Le coin d'Alex — Analyseur, Backing Track, Métronome & Accordeur</title>
 <meta name="theme-color" content="#070709">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -27,7 +27,6 @@
 <script defer src="https://unpkg.com/lucide@1.94.0/dist/umd/lucide.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/soundfont-player@0.12.0/dist/soundfont-player.min.js"></script>
 <link rel="stylesheet" href="css/app.css">
-<link rel="stylesheet" href="css/v2.css">
 </head>
 <body class="min-h-screen antialiased overflow-x-hidden">
   <div class="halo" style="width:520px;height:520px;background:rgba(220,38,38,.16);top:-160px;left:-140px"></div>
@@ -37,7 +36,7 @@
   <!-- ===================== BARRE SUPÉRIEURE : MÉTRONOME / BATTERIE ===================== -->
   <header class="sticky top-0 z-40 border-b border-white/10 bg-[#0d0d11]/85 backdrop-blur-xl" style="padding-top:env(safe-area-inset-top)">
     <div class="max-w-6xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center gap-x-4 gap-y-2">
-      <a id="brand" href="#morceaux" data-view="songs" aria-label="Le coin d'Alex, retour à l'accueil" class="flex items-center gap-2.5 mr-auto rounded-xl">
+      <a id="brand" href="#outils" data-view="tools" aria-label="Le coin d'Alex, retour à l'accueil" class="flex items-center gap-2.5 mr-auto rounded-xl">
         <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-red-600 to-rose-800 grid place-items-center shadow-lg shadow-red-900/40">
           <i data-lucide="audio-waveform" class="w-5 h-5 text-white"></i>
         </div>
@@ -53,16 +52,15 @@
         <span class="w-7 h-7 rounded-full bg-red-600 grid place-items-center"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><rect width="10" height="10" rx="2" fill="#fff"/></svg></span>
       </button>
 
-      <a id="hdrAcct" href="#groupe" data-view="groupe" class="sm:order-last" aria-label="Mon compte et mon groupe"></a>
       <button id="hdrSettings" class="w-9 h-9 rounded-lg grid place-items-center text-white/55 hover:text-white hover:bg-white/5 shrink-0 sm:order-last" aria-label="Réglages, sauvegarde et crédits"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
 
       <nav class="hidden sm:flex p-1 rounded-xl bg-black/50 border border-white/10" aria-label="Sections">
-        <a href="#morceaux" data-view="songs" class="view-btn"><i data-lucide="library" class="w-4 h-4"></i>Morceaux</a>
-        <a href="#setlist" data-view="setlist" class="view-btn"><i data-lucide="list-ordered" class="w-4 h-4"></i>Setlists</a>
         <a href="#outils" data-view="tools" class="view-btn"><i data-lucide="wrench" class="w-4 h-4"></i>Outils</a>
         <a href="#analyseur" data-view="analyzer" class="view-btn"><i data-lucide="list-music" class="w-4 h-4"></i>Analyseur</a>
+        <a href="#setlist" data-view="setlist" class="view-btn"><i data-lucide="list-ordered" class="w-4 h-4"></i>Setlist</a>
         <a href="#suivi" data-view="progress" class="view-btn"><i data-lucide="chart-no-axes-column" class="w-4 h-4"></i>Suivi</a>
         <a href="#cours" data-view="cours" class="view-btn"><i data-lucide="graduation-cap" class="w-4 h-4"></i>Cours</a>
+        <a href="#credits" data-view="credits" class="view-btn"><i data-lucide="info" class="w-4 h-4"></i>Crédits</a>
       </nav>
 
       <div id="rack" class="flex flex-nowrap sm:flex-wrap items-center gap-2 sm:gap-3 w-full lg:w-auto">
@@ -104,7 +102,6 @@
         </button>
       </form>
       <div class="mt-2 flex items-center"><label class="cursor-pointer text-xs text-white/55 hover:text-white inline-flex items-center gap-1.5 px-2 py-1.5 rounded-lg hover:bg-white/5">🎵 Ou analyser un fichier audio (MP3 de répète…)<input id="audioFile" type="file" accept="audio/*" class="hidden"></label></div>
-      <details id="libBox" class="hidden"><summary>Mes fiches analysées (<span id="libCount"></span>)</summary><ul id="libList" class="v2-rows"></ul></details>
       <div id="audioStatus" class="hidden mt-2 text-sm text-white/75 bg-white/5 border border-white/10 rounded-xl px-4 py-3"></div>
       <div id="searchError" class="hidden mt-3 text-sm text-rose-300 bg-rose-950/40 border border-rose-500/30 rounded-xl px-4 py-3"></div>
     </section>
@@ -548,13 +545,36 @@
       </div>
     </section>
 
-    <!-- ===================== CONNEXION, MORCEAUX, SETLISTS, GROUPE ===================== -->
-    <section id="view-login" class="hidden"><div class="v2-login"><h1>Le répertoire de ton groupe, prêt à jouer.</h1><p>Choisissez les morceaux ensemble, suivez ce qui est au point et préparez vos setlists. Les grilles, le métronome et l'accordeur sont à côté.</p><div id="loginBox"></div></div></section>
-    <section id="view-songs" class="hidden pt-6 sm:pt-8"><div id="songsBox"></div></section>
-    <section id="view-setlist" class="hidden pt-6 sm:pt-8"><div id="setlistBox"></div></section>
-    <section id="view-groupe" class="hidden pt-6 sm:pt-8"><div class="v2-head"><h2>Mon groupe</h2></div>
+    <!-- ===================== VUE SETLIST ===================== -->
+    <section id="view-setlist" class="hidden pt-6 sm:pt-8">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Setlist</h2>
+        <button id="slStage" class="h-11 px-5 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 text-white font-bold text-sm flex items-center gap-2"><i data-lucide="presentation" class="w-4 h-4"></i>Mode scène</button>
+      </div>
       <div id="acctCard" class="hidden card p-4 sm:p-5 mb-3"></div>
-      <div id="superCard" class="hidden card p-4 sm:p-5 mb-3 border-amber-400/30"></div></section>
+      <div id="superCard" class="hidden card p-4 sm:p-5 mb-3 border-amber-400/30"></div>
+      <div class="card p-3.5 mb-3 flex flex-wrap items-center gap-2">
+        <select id="slSelect" class="inp flex-1 min-w-[160px]" aria-label="Setlist"></select>
+        <button id="slNew" class="chip-btn sm">+ Nouvelle</button>
+        <input id="slName" class="inp flex-1 min-w-[140px]" aria-label="Nom de la setlist">
+        <button id="slDelete" class="chip-btn sm">Supprimer</button>
+      </div>
+      <div class="grid lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-3">
+        <div class="card p-4 sm:p-5 min-w-0">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <h3 class="font-bold">Ordre du concert</h3>
+            <span id="slCount" class="text-xs text-white/45 mono"></span>
+          </div>
+          <ol id="slItems" class="space-y-1.5"></ol>
+        </div>
+        <div class="card p-4 sm:p-5 min-w-0">
+          <h3 class="font-bold">Mes morceaux</h3>
+          <p class="text-xs text-white/45 mt-0.5 mb-3">Chaque morceau analysé est gardé ici. Touchez + pour l'ajouter à la setlist.</p>
+          <input id="slFilter" class="inp mb-2" placeholder="Rechercher un morceau…" aria-label="Rechercher dans mes morceaux">
+          <ul id="slLibrary" class="space-y-1.5 max-h-[60vh] overflow-y-auto pr-1"></ul>
+        </div>
+      </div>
+    </section>
 
     <!-- ===================== VUE GUITARE ===================== -->
     <section id="view-guitar" class="hidden pt-6 sm:pt-8">
@@ -792,17 +812,13 @@
   <!-- Navigation basse (téléphone) -->
   <nav id="bottomNav" class="sm:hidden fixed bottom-0 inset-x-0 z-50 border-t border-white/10 bg-[#0d0d11]/95 backdrop-blur-xl" style="padding-bottom:env(safe-area-inset-bottom)" aria-label="Sections">
     <div class="grid grid-cols-5">
-      <a href="#morceaux" data-view="songs" class="bnav"><i data-lucide="library"></i><span>Morceaux</span></a>
-      <a href="#setlist" data-view="setlist" class="bnav"><i data-lucide="list-ordered"></i><span>Setlists</span></a>
       <a href="#outils" data-view="tools" class="bnav"><i data-lucide="wrench"></i><span>Outils</span></a>
       <a href="#analyseur" data-view="analyzer" class="bnav"><i data-lucide="list-music"></i><span>Analyseur</span></a>
+      <a href="#setlist" data-view="setlist" class="bnav"><i data-lucide="list-ordered"></i><span>Setlist</span></a>
       <a href="#suivi" data-view="progress" class="bnav"><i data-lucide="chart-no-axes-column"></i><span>Suivi</span></a>
       <a href="#cours" data-view="cours" class="bnav"><i data-lucide="graduation-cap"></i><span>Cours</span></a>
     </div>
   </nav>
-
-  <dialog id="v2Dlg"></dialog>
-  <div id="printArea"></div>
 
   <!-- Infobulle accords -->
   <div id="tooltip" class="card p-4 w-[220px] shadow-2xl shadow-black/60 border-white/15"></div>
@@ -884,7 +900,6 @@
   <script defer src="js/06-bibliotheque-cours.js"></script>
   <script defer src="js/07-comptes.js"></script>
   <script defer src="js/08-suivi.js"></script>
-  <script defer src="js/08b-repertoire.js"></script>
   <script defer src="js/09-jams-lecteur.js"></script>
 </body>
 </html>

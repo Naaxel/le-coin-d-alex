@@ -2,12 +2,12 @@
 // - « coquille » (page, scripts, styles, icônes) : un cache par version, remplacé à chaque mise à jour
 // - sons et bibliothèques : un cache durable, gardé d'une version à l'autre (pas de re-téléchargement)
 // Les appels aux IA, à YouTube et à Firebase (données) ne sont jamais mis en cache.
-const VERSION = 'coin-alex-v28';
+const VERSION = 'coin-alex-v27';
 const SHELL_CACHE = 'coin-alex-shell-' + VERSION;
 const ASSET_CACHE = 'coin-alex-assets-v1';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png',
-  './css/tailwind.css', './css/app.css', './css/v2.css',
-  './js/01-base.js', './js/02-metronome.js', './js/03-accordeur.js', './js/04-fiche.js', './js/05-piano.js', './js/06-bibliotheque-cours.js', './js/07-comptes.js', './js/08-suivi.js', './js/08b-repertoire.js', './js/09-jams-lecteur.js'];
+  './css/tailwind.css', './css/app.css',
+  './js/01-base.js', './js/02-metronome.js', './js/03-accordeur.js', './js/04-fiche.js', './js/05-piano.js', './js/06-bibliotheque-cours.js', './js/07-comptes.js', './js/08-suivi.js', './js/09-jams-lecteur.js'];
 // Préchargés en arrière-plan à l'installation, pour que l'appli marche hors ligne dès la 1re visite
 const WARM = [
   'https://unpkg.com/lucide@1.94.0/dist/umd/lucide.min.js',

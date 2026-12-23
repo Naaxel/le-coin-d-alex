@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Le coin d'Alex</title>
+<meta name="description" content="Morceaux, setlists, concerts et cagnotte : tout ton groupe au même endroit.">
+<meta name="theme-color" content="#0b0a0d">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Coin d'Alex">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script defer src="https://unpkg.com/lucide@1.94.0/dist/umd/lucide.min.js"></script>
+<script defer src="js/base.js"></script>
+<script defer src="js/comptes.js"></script>
+<script defer src="js/scene.js"></script>
+<script defer src="js/repertoire.js"></script>
+<script defer src="js/vie.js"></script>
+<script defer src="js/demarrage.js"></script>
+</head>
+<body data-view="attente">
+<header>
+  <a class="brand" href="#accueil" aria-label="Accueil du groupe"><img src="icons/icon-192.png" alt="" width="36" height="36"></a>
+  <div class="who"><strong>Le coin d'Alex</strong><span id="hdrBand"></span></div>
+  <nav aria-label="Navigation principale">
+    <a href="#accueil"><i data-lucide="house" class="v2-i"></i>Accueil</a>
+    <a href="#morceaux"><i data-lucide="music" class="v2-i"></i>Morceaux</a>
+    <a href="#setlists"><i data-lucide="list-ordered" class="v2-i"></i>Setlists</a>
+    <a href="#evenements"><i data-lucide="calendar-days" class="v2-i"></i>Agenda</a>
+    <a href="#membres"><i data-lucide="users" class="v2-i"></i>Membres</a>
+  </nav>
+</header>
+<main>
+  <section id="v-attente"><div class="v2-empty">Chargement…</div></section>
+  <section id="v-connexion" hidden></section>
+  <section id="v-accueil" hidden></section>
+  <section id="v-morceaux" hidden></section>
+  <section id="v-setlists" hidden></section>
+  <section id="v-auto" hidden></section>
+  <section id="v-evenements" hidden></section>
+  <section id="v-calendrier" hidden></section>
+  <section id="v-lieux" hidden></section>
+  <section id="v-dispos" hidden></section>
+  <section id="v-membres" hidden></section>
+  <section id="v-discussions" hidden></section>
+  <section id="v-cagnotte" hidden></section>
+  <section id="v-sondages" hidden></section>
+  <section id="v-etiquettes" hidden></section>
+  <noscript><div class="v2-empty">Cette application a besoin de JavaScript pour fonctionner.</div></noscript>
+</main>
+<dialog id="v2Dlg"></dialog>
+<div id="stage" role="dialog" aria-modal="true" aria-label="Mode scène" hidden>
+  <div class="st-top">
+    <button id="stPrev" class="v2-btn sq" aria-label="Morceau précédent"><i data-lucide="chevron-left" class="v2-i"></i></button>
+    <span id="stPos" class="mono"></span>
+    <button id="stNext" class="v2-btn sq" aria-label="Morceau suivant"><i data-lucide="chevron-right" class="v2-i"></i></button>
+    <div class="st-ttl"><b id="stTitle"></b><span id="stMeta"></span></div>
+    <div class="st-tools"><button id="stClick" class="v2-btn" aria-pressed="false">Clic</button><button id="stSmaller" class="v2-btn sq" aria-label="Texte plus petit">A−</button><button id="stBigger" class="v2-btn sq" aria-label="Texte plus grand">A+</button><button id="stClose" class="v2-btn sq" aria-label="Quitter le mode scène"><i data-lucide="x" class="v2-i"></i></button></div>
+  </div>
+  <div id="stBody"></div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="printArea"></div>
+</body>
+</html>
