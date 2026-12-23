@@ -1,5 +1,5 @@
 /* =====================================================================
-   COMPTES ET GROUPES (Firebase, le même projet que le Coin d'Alex : comptes et groupes communs)
+   COMPTES ET GROUPES (Firebase)
    bands/{id} { name, members:[uid], admins:[uid], info:{uid:{n,p}}, invite } ; invites/{token} { band }
    ===================================================================== */
 const FIREBASE_CONFIG = { // configuration publique du projet Firebase (protégée par les règles de sécurité)
@@ -35,8 +35,8 @@ function acctError(e) {
 function acctWatch() {
   [AC.unsub, AC.unblock].forEach(f => f && f()); AC.unsub = AC.unblock = null;
   AC.bandsReady = false; AC.bands = []; AC.blocked = false;
-  if (!acctOk()) { rpStop(); LEG.done = false; acctChanged(); return; }
-  AC.msg = ''; AC.mode = 'choice'; legacyLoad(); acctChanged(); profileSave();
+  if (!acctOk()) { rpStop(); acctChanged(); return; }
+  AC.msg = ''; AC.mode = 'choice'; acctChanged(); profileSave();
   AC.unblock = AC.db.collection('blocked').doc(AC.user.uid).onSnapshot(d => { // bloqué ou débloqué depuis la console, pris en compte en direct
     if (d.exists === AC.blocked) return; if (!d.exists) { acctWatch(); return; }
     AC.blocked = true; if (AC.unsub) { AC.unsub(); AC.unsub = null; } rpStop(); AC.bands = []; acctChanged();
@@ -99,14 +99,13 @@ function loginAct(k) {
 /* ---------- Groupe : membres et invitations ---------- */
 ROUTES.bloque = { t: 'Accès suspendu', r: el => { el.innerHTML = emptyHTML('L\'administrateur a suspendu l\'accès de ton compte. Contacte-le si tu penses que c\'est une erreur.', '<button class="v2-btn" data-gr="out">Se déconnecter</button>'); } };
 const faceHTML = (n, p) => `<span class="v2-face">${p && /^https:\/\//.test(p) ? `<img src="${esc(p)}" alt="" referrerpolicy="no-referrer">` : esc((n || '?')[0].toUpperCase())}</span>`;
-const acctHTML = () => { const m = me(); return `<section class="v2-acct">${faceHTML(m.n, m.p)}<div class="v2-txt"><b>${esc(m.n)}</b><span class="dim">${esc(AC.user.email || '')}</span></div><button class="v2-btn" data-gr="out">Se déconnecter</button></section>
-    <p class="v2-foot">Analyseur, métronome, accordeur et cours : <a class="v2-link" href="${V1_URL}">ouvrir le Coin d'Alex ${ico('external-link')}</a></p>`; };
+const acctHTML = () => { const m = me(); return `<section class="v2-acct">${faceHTML(m.n, m.p)}<div class="v2-txt"><b>${esc(m.n)}</b><span class="dim">${esc(AC.user.email || '')}</span></div><button class="v2-btn" data-gr="out">Se déconnecter</button></section>`; };
 ROUTES.membres = { t: 'Membres', r: el => {
   const b = bandCur(), adm = isAdmin(b);
   el.innerHTML = `${headHTML('Membres', adm ? `<button class="v2-btn main" data-gr="invite">${ico('user-plus')}Inviter</button>` : '')}
     <ul class="v2-rows">${b.members.map(u => { const i = (b.info || {})[u] || { n: 'Membre' }; return `<li class="v2-row">${faceHTML(i.n, i.p)}<span class="v2-txt"><span class="v2-l1"><b>${esc(i.n)}</b>${u === AC.user.uid ? ' <span>toi</span>' : ''}</span><span class="v2-l2">${b.admins.includes(u) ? 'Admin' : 'Membre'}</span></span>
       ${adm && u !== AC.user.uid ? `${b.admins.includes(u) ? '' : `<button class="v2-btn" data-gr="admin" data-uid="${esc(u)}">Nommer admin</button>`}<button class="v2-btn sq ghost" data-gr="rm" data-uid="${esc(u)}" aria-label="Retirer ${esc(i.n)}">${ico('user-minus')}</button>` : ''}</li>`; }).join('')}</ul>
-    <div class="v2-acts">${LEG.lib.length ? `<button class="v2-btn" data-gr="legacy">Reprendre mes morceaux du Coin d'Alex</button>` : ''}${adm && b.invite ? '<button class="v2-btn" data-gr="inviteOff">Désactiver le lien d\'invitation</button>' : ''}${adm ? '<button class="v2-btn" data-gr="name">Renommer le groupe</button>' : ''}<button class="v2-btn" data-gr="leave">Quitter le groupe</button></div>${acctHTML()}${adm ? '<button class="v2-link danger" data-gr="drop">Supprimer le groupe</button>' : ''}`;
+    <div class="v2-acts">${adm && b.invite ? '<button class="v2-btn" data-gr="inviteOff">Désactiver le lien d\'invitation</button>' : ''}${adm ? '<button class="v2-btn" data-gr="name">Renommer le groupe</button>' : ''}<button class="v2-btn" data-gr="leave">Quitter le groupe</button></div>${acctHTML()}${adm ? '<button class="v2-link danger" data-gr="drop">Supprimer le groupe</button>' : ''}`;
 } };
 async function bandCreate(name) {
   const uid = AC.user.uid, ref = AC.db.collection('bands').doc(); AC.hide = ref.id; // caché tant que le serveur ne l'a pas enregistré : ses données seraient refusées
@@ -144,7 +143,6 @@ function groupAct(k, btn) {
   else if (k === 'open') { setBand(btn.dataset.id); acctChanged(); go('accueil'); }
   else if (k === 'drop') openDropBand(b);
   else if (k === 'name') v2Open(`<h3>Renommer le groupe</h3><form data-form="band">${field('Nom du groupe', `<input name="name" class="inp" required maxlength="60" value="${esc(b.name)}">`)}<button class="v2-btn main wide">Renommer</button></form>`, 'Renommer le groupe');
-  else if (k === 'legacy') legacyImport(btn);
   else if (k === 'out') { AC.auth.signOut(); }
 }
 function bindComptes() {

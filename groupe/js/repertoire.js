@@ -1,6 +1,6 @@
 /* =====================================================================
    RÉPERTOIRE : morceaux, setlists et setlists automatiques du groupe
-   bands/{id}/songs     { title, artist, album, art, dur (s), key, bpm, state, tags[], notes, votes{uid:±1}, nc, fiche, ficheAt }
+   bands/{id}/songs     { title, artist, album, art, dur (s), key, bpm, state, tags[], notes, votes{uid:±1}, nc }
    bands/{id}/setlists  { name, sets: [{ id, name, items: [idMorceau] }], locked, archived }
    bands/{id}/autos     { name, state, tag, noTag, artist, days, venue, sort, max }
    Chaque document porte aussi created (date) et by (auteur).
@@ -107,21 +107,19 @@ ROUTES.morceaux = { t: 'Morceaux', r: (el, id) => {
   const rows = rpFiltered();
   $('#rpList').innerHTML = rows.map(s => `<li class="v2-row">${RP.sel ? `<input type="checkbox" class="v2-check" data-rp-sel="${s.id}" ${RP.sel.has(s.id) ? 'checked' : ''} aria-label="Sélectionner ${esc(s.title)}">` : ''}
       <button class="v2-main" data-song="${s.id}">${artHTML(s)}<span class="v2-txt"><span class="v2-l1"><b>${esc(s.title)}</b> <span>${esc(s.artist)}</span></span>
-        <span class="v2-l2">${RP.tab === 'all' ? `<span class="v2-st ${s.state}">${stateName(s.state)}</span>` : ''}${(s.tags || []).map(tagHTML).join('')}<span class="mono">${songSub(s)}</span>${s.nc ? `<span class="v2-ico">${ico('message-square')}${s.nc}</span>` : ''}${s.fiche ? `<span class="v2-ico" title="Grille d'accords disponible">${ico('list-music')}</span>` : ''}</span></span></button>${voteHTML(s)}</li>`).join('')
-    || `<li class="v2-empty">${RP.songs.size ? (RP.q || RP.tag ? 'Aucun morceau ne correspond à ce filtre.' : 'Aucun morceau à ce stade.') : `<p>Ton répertoire est vide. Ajoute un premier morceau${LEG.lib.length ? ', ou reprends ceux du Coin d\'Alex.' : '.'}</p><div class="v2-acts"><button class="v2-btn main" data-rp="add">Ajouter un morceau</button>${LEG.lib.length ? `<button class="v2-btn" data-rp="legacy">Reprendre mes ${LEG.lib.length} morceaux et mes setlists</button>` : ''}</div>`}</li>`;
+        <span class="v2-l2">${RP.tab === 'all' ? `<span class="v2-st ${s.state}">${stateName(s.state)}</span>` : ''}${(s.tags || []).map(tagHTML).join('')}<span class="mono">${songSub(s)}</span>${s.nc ? `<span class="v2-ico">${ico('message-square')}${s.nc}</span>` : ''}</span></span></button>${voteHTML(s)}</li>`).join('')
+    || `<li class="v2-empty">${RP.songs.size ? (RP.q || RP.tag ? 'Aucun morceau ne correspond à ce filtre.' : 'Aucun morceau à ce stade.') : `<p>Ton répertoire est vide. Ajoute un premier morceau.</p><div class="v2-acts"><button class="v2-btn main" data-rp="add">Ajouter un morceau</button></div>`}</li>`;
 } };
 const listOptions = () => [...RP.lists.values()].filter(l => !l.locked && !l.archived).sort((a, b) => (b.created || 0) - (a.created || 0)).map(l => `<option value="${l.id}">${esc(l.name)}</option>`).join('') + '<option value="__new">+ Nouvelle setlist</option>';
 
 /* ---------- Ajouter un morceau ---------- */
 function openAdd() {
-  const have = LEG.lib.filter(e => !rpSame(e.song.title, e.song.artist));
   v2Open(`<h3>Ajouter un morceau</h3><form id="addForm" autocomplete="off">
     <label class="v2-f">Titre<input id="adTitle" class="inp" required maxlength="120" placeholder="Zombie"></label>
     <label class="v2-f">Artiste<input id="adArtist" class="inp" required maxlength="120" placeholder="The Cranberries"></label>
     <ul id="adHits" class="v2-hits" aria-live="polite"></ul>
     <label class="v2-f">Avancement<select id="adState" class="inp">${STATES.map(([k, , l]) => `<option value="${k}" ${k === (STATES.some(x => x[0] === RP.tab) ? RP.tab : 'backlog') ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-    <p id="adMsg" class="v2-err hidden" role="alert"></p><button class="v2-btn main wide">Ajouter</button></form>
-    ${have.length ? `<h4>Mes fiches du Coin d'Alex</h4><button type="button" class="v2-btn wide" data-add-all>Tout reprendre, setlists comprises</button><ul class="v2-hits">${have.slice(0, 40).map(e => `<li><button type="button" data-add-lib="${esc(e.id)}"><span class="v2-txt"><b>${esc(e.song.title)}</b><span>${esc(e.song.artist)}</span></span>${ico('plus')}</button></li>`).join('')}</ul>` : ''}`, 'Ajouter un morceau');
+    <p id="adMsg" class="v2-err hidden" role="alert"></p><button class="v2-btn main wide">Ajouter</button></form>`, 'Ajouter un morceau');
   RP.pick = null; $('#adTitle').focus();
 }
 async function itunes(q) { // recherche publique d'Apple Music : pochette, durée, album (sans clé)
@@ -139,7 +137,7 @@ function addLookup() {
     RP.hits = hits; $('#adHits').innerHTML = hits.map((h, i) => `<li><button type="button" data-hit="${i}">${artHTML(h)}<span class="v2-txt"><b>${esc(h.title)}</b><span>${esc(h.artist)} · ${fmtDur(h.dur)}</span></span></button></li>`).join(''); icons();
   }, 450);
 }
-function newSong(o) { return { title: o.title.trim(), artist: (o.artist || '').trim(), album: o.album || '', art: o.art || '', dur: o.dur || 0, key: o.key || '', bpm: o.bpm || 0, state: o.state || 'backlog', tags: o.tags || [], notes: o.notes || '', votes: {}, nc: 0, fiche: o.fiche || '', ficheAt: o.ficheAt || 0, created: Date.now(), by: AC.user.uid }; }
+function newSong(o) { return { title: o.title.trim(), artist: (o.artist || '').trim(), album: o.album || '', art: o.art || '', dur: o.dur || 0, key: o.key || '', bpm: o.bpm || 0, state: o.state || 'backlog', tags: o.tags || [], notes: o.notes || '', votes: {}, nc: 0, created: Date.now(), by: AC.user.uid }; }
 function addSubmit() {
   const t = $('#adTitle').value.trim(), a = $('#adArtist').value.trim(), dup = rpSame(t, a);
   if (dup) { const m = $('#adMsg'); m.textContent = `« ${dup.title} » est déjà dans le répertoire (${stateName(dup.state).toLowerCase()}).`; m.classList.remove('hidden'); return; }
@@ -148,41 +146,14 @@ function addSubmit() {
   v2Close(); toast(`« ${t} » ajouté`); if (route().k === 'morceaux') go('morceaux/' + state);
 }
 
-/* ---------- Reprise des fiches et setlists du Coin d'Alex (cet appareil, sinon sa sauvegarde en ligne) ---------- */
-const LEG = { lib: [], lists: [], done: false };
-async function legacyLoad() {
-  if (LEG.done) return; LEG.done = true; const uid = AC.user.uid;
-  const read = async k => { let v = store.get(k, ''); if (!v || v === '[]') { try { const d = await AC.db.collection('users').doc(uid).collection('data').doc(k).get(); if (d.exists && d.data().v) v = await unpack(d.data().v); } catch (e) {} } try { return JSON.parse(v); } catch (e) { return null; } };
-  const lib = await read('st_library'), sl = await read('st_setlists'); if (!AC.user || AC.user.uid !== uid) return;
-  LEG.lib = (Array.isArray(lib) ? lib : []).filter(e => e && e.song && e.song.title); LEG.lists = ((sl && sl.lists) || []).filter(l => l.items && l.items.length);
-  if (LEG.lib.length && RP.ready) rpRender();
-}
-const legacyOf = s => LEG.lib.find(e => rpNorm(e.song.title) === rpNorm(s.title) && rpNorm(e.song.artist) === rpNorm(s.artist));
-const ficheFields = async e => ({ key: keyOf(e.song.key, (e.song.view || {}).t || 0) || '', bpm: Math.round(e.song.bpm) || 0, fiche: await pack(JSON.stringify(e.song)), ficheAt: e.at || 0 });
-const legacySong = async (e, state) => newSong({ title: e.song.title, artist: e.song.artist, album: e.song.album || '', state, ...(await ficheFields(e)) });
-async function legacyImport(btn) {
-  if (!RP.ready) return; btn.disabled = true;
-  try {
-    const used = new Set(LEG.lists.flatMap(l => l.items)), ids = {}, b = AC.db.batch(), t = Date.now(), names = new Set(all('setlists').map(l => l.name)); let n = 0;
-    for (const e of LEG.lib) {
-      const dup = rpSame(e.song.title, e.song.artist); if (dup) { ids[e.id] = dup.id; continue; }
-      const ref = rpSongs().doc(); ids[e.id] = ref.id; b.set(ref, await legacySong(e, used.has(e.id) ? 'approved' : 'backlog')); n++;
-    }
-    LEG.lists.filter(l => !names.has(l.name)).forEach((l, i) => { n++; b.set(rpLists().doc(), { name: l.name, sets: [{ id: 'a', name: 'Set 1', items: l.items.map(x => ids[x]).filter(Boolean) }], locked: false, archived: false, created: t - i, by: AC.user.uid }); });
-    if (!n) { btn.disabled = false; toast('Tout est déjà dans le répertoire'); return; }
-    b.commit().catch(rpFail); v2Close(); go(used.size ? 'morceaux/approved' : 'morceaux/backlog'); toast('Morceaux et setlists repris');
-  } catch (e) { btn.disabled = false; rpFail(e); }
-}
-
 /* ---------- Détail d'un morceau ---------- */
 function openSongCard(id) {
   const s = RP.songs.get(id); if (!s) return;
-  v2Close(); RP.open = id; const leg = legacyOf(s), newer = leg && (!s.fiche || leg.at > (s.ficheAt || 0));
+  v2Close(); RP.open = id;
   const q = encodeURIComponent(`${s.artist} ${s.title}`), link = (u, i, l) => `<a class="v2-btn" href="${u}" target="_blank" rel="noopener">${ico(i)}${l}</a>`;
   v2Open(`<div class="v2-song">${artHTML(s, true)}<div><h3>${esc(s.title)}</h3><p>${esc(s.artist)}${s.album ? ` · ${esc(s.album)}` : ''}</p></div></div>
     <div id="sgLive"></div>
-    <div class="v2-acts">${newer ? `<button class="v2-btn" data-sg="join">${ico('list-music')}${s.fiche ? 'Mettre à jour la grille' : 'Joindre ma grille'} du Coin d'Alex</button>` : ''}${link(`https://www.youtube.com/results?search_query=${q}`, 'play', 'YouTube')}${link(`https://www.ultimate-guitar.com/search.php?search_type=title&value=${q}`, 'guitar', 'Tablatures')}${link(`https://genius.com/search?q=${q}`, 'mic', 'Paroles')}</div>
-    ${s.fiche ? `<details id="sgGrid"><summary>Grille d'accords</summary><div class="v2-grille"></div><div class="v2-acts"><button class="v2-btn" data-sg="stage">${ico('presentation')}Plein écran</button><a class="v2-btn" href="${V1_URL}#morceau=${esc(s.fiche)}" target="_blank" rel="noopener">${ico('external-link')}Ouvrir dans l'Analyseur</a></div></details>` : ''}
+    <div class="v2-acts">${link(`https://www.youtube.com/results?search_query=${q}`, 'play', 'YouTube')}${link(`https://www.ultimate-guitar.com/search.php?search_type=title&value=${q}`, 'guitar', 'Tablatures')}${link(`https://genius.com/search?q=${q}`, 'mic', 'Paroles')}</div>
     <label class="v2-f">Ajouter à une setlist<select class="inp" data-sg-list><option value="">Choisir…</option>${listOptions()}</select></label>
     <details ${s.dur && s.key ? '' : 'open'}><summary>Informations</summary><form id="sgForm" class="v2-grid">
       <label class="v2-f">Titre<input name="title" class="inp" required maxlength="120" value="${esc(s.title)}"></label><label class="v2-f">Artiste<input name="artist" class="inp" maxlength="120" value="${esc(s.artist)}"></label>
@@ -192,9 +163,7 @@ function openSongCard(id) {
       <p id="sgMsg" class="v2-err hidden full" role="alert"></p><button class="v2-btn main">Enregistrer</button><button type="button" class="v2-btn" data-sg="lookup">Trouver pochette et durée</button></form></details>
     ${comHTML(id)}<button class="v2-link danger" data-sg="del">Supprimer du répertoire</button>`, s.title, renderSongLive);
   comStart('songs', id);
-  if (s.fiche) ficheOf(s).then(f => { const el = $('#sgGrid .v2-grille'); if (el && RP.open === id && f) el.innerHTML = gridHTML(f, 1); });
 }
-const ficheOf = async s => { try { return JSON.parse(await unpack(s.fiche)); } catch (e) { return null; } };
 function renderSongLive() { // ce qui bouge quand un autre membre agit (le formulaire en cours de saisie n'est pas touché)
   const s = RP.songs.get(RP.open), el = $('#sgLive'); if (!s) { if (RP.ready) v2Close(); return; } if (!el) return;
   const v = Object.entries(s.votes || {});
@@ -310,10 +279,7 @@ function bindDrag(el) {
     saveSets(RP.list, sets); renderSetlist(); $(`[data-item="${id}"] [data-grip]`, el).focus();
   });
 }
-/* Mode scène : la grille si le morceau en a une, sinon titre, tonalité et notes */
-const stageSong = async s => ({ ...((s.fiche && await ficheOf(s)) || { key: s.key, bpm: s.bpm }), title: s.title, artist: s.artist, notes: s.notes });
-const stageIds = async ids => openStage(await Promise.all(ids.map(i => RP.songs.get(i)).filter(Boolean).map(stageSong)), 0);
-const stageList = id => stageIds(RP.lists.get(id).sets.flatMap(x => x.items));
+const stageList = id => openStage(RP.lists.get(id).sets.flatMap(x => x.items).map(i => RP.songs.get(i)).filter(Boolean));
 async function shareList(l) {
   let n = 0; const text = `${l.name}\n${l.sets.map(x => `${l.sets.length > 1 ? `\n${x.name}${setDur(x) ? ` (${fmtDur(setDur(x))})` : ''}\n` : ''}${x.items.map(i => RP.songs.get(i)).filter(Boolean).map(s => `${++n}. ${s.title} – ${s.artist}${s.key ? ` (${keyShort(s.key)})` : ''}`).join('\n')}`).join('\n')}`;
   try { if (navigator.share) { await navigator.share({ title: l.name, text }); return; } } catch (e) { if (e.name === 'AbortError') return; }
@@ -388,7 +354,6 @@ function bindRepertoire() {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
     if (d.rpTab) go('morceaux/' + d.rpTab);
     else if (d.rp === 'add') openAdd();
-    else if (d.rp === 'legacy') legacyImport(b);
     else if (d.rp === 'select') { RP.sel = RP.sel ? null : new Set(); render(); }
   });
   songsEl.addEventListener('input', e => { if (e.target.id === 'rpQ') { RP.q = e.target.value; render(); } });
@@ -406,11 +371,7 @@ function bindRepertoire() {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset, id = RP.open;
     if (d.dlgClose !== undefined) v2Close();
     else if (d.hit) { const h = RP.hits[+d.hit]; $('#adTitle').value = h.title; $('#adArtist').value = h.artist; RP.pick = h; $('#adHits').innerHTML = `<li class="v2-picked">${artHTML(h)}<span>Pochette et durée (${fmtDur(h.dur)}) retenues</span></li>`; }
-    else if (d.addAll !== undefined) legacyImport(b);
-    else if (d.addLib) { const e2 = LEG.lib.find(x => x.id === d.addLib); legacySong(e2, $('#adState').value).then(x => rpSongs().add(x)).catch(rpFail); toast(`« ${e2.song.title} » ajouté`); b.closest('li').remove(); }
     else if (d.sgState) rpSongs().doc(id).update({ state: d.sgState }).catch(rpFail);
-    else if (d.sg === 'stage') stageIds([id]);
-    else if (d.sg === 'join') ficheFields(legacyOf(RP.songs.get(id))).then(f => { updDoc('songs', id, f); RP.songs.set(id, { ...RP.songs.get(id), ...f }); openSongCard(id); toast('Grille enregistrée pour le groupe'); });
     else if (d.sg === 'lookup') songLookup(b);
     else if (d.sg === 'del') armConfirm(b, 'Confirmer la suppression ?', () => songDelete(id));
   });
@@ -453,7 +414,7 @@ function bindRepertoire() {
   bindDrag(listEl);
   const auAct = e => {
     const b = e.target.closest('[data-au]'); if (!b || b.disabled) return; const k = b.dataset.au, id = route().id, a = RP.c.autos.get(id);
-    if (k === 'new') openAuto(); else if (k === 'edit') openAuto(id); else if (k === 'stage') stageIds(autoSongs(a).map(s => s.id));
+    if (k === 'new') openAuto(); else if (k === 'edit') openAuto(id); else if (k === 'stage') openStage(autoSongs(a));
     else if (k === 'mix') updDoc('autos', id, { seed: String(Date.now()) }); else if (k === 'make') { goList(createList(a.name, autoSongs(a).map(s => s.id))); toast('Setlist créée : tu peux la réorganiser'); }
     else if (k === 'del') armConfirm(b, 'Confirmer la suppression ?', () => { delDoc('autos', id); v2Close(); go('auto'); });
   };

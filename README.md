@@ -28,9 +28,9 @@ Hors de Claude, l'analyse de nouveaux morceaux utilise l'IA de votre choix (Gemi
 
 ## Le QG (V2, dossier `groupe/`)
 
-En ligne sur https://naaxel.github.io/qg/ (copie de `groupe/` dans le dépôt Naaxel.github.io). Appli à part, réservée à la vie des groupes et connectée avec un compte Google : répertoire (avancement, votes, étiquettes, commentaires), setlists et setlists automatiques, événements et calendrier, lieux, absences, membres, discussions, cagnotte et sondages. Chacun peut créer autant de groupes qu'il veut. Elle utilise le même projet Firebase et les mêmes groupes que l'appli principale, et ne charge aucun de ses scripts.
+En ligne sur https://naaxel.github.io/qg/ (copie de `groupe/` dans le dépôt Naaxel.github.io). Appli à part, réservée à la vie des groupes et connectée avec un compte Google : répertoire (avancement, votes, étiquettes, commentaires), setlists et setlists automatiques, événements et calendrier, lieux, absences, membres, discussions, cagnotte et sondages. Chacun peut créer autant de groupes qu'il veut. Elle utilise le même projet Firebase que l'appli principale, sans aucun lien ni script commun.
 
-- `js/base.js` : outils communs, grilles, navigation par adresse (`#morceaux`, `#evenements/…`) · `js/comptes.js` : connexion et membres · `js/repertoire.js` : morceaux et setlists · `js/vie.js` : accueil, agenda, cagnotte, discussions, sondages · `js/scene.js` : mode scène · `js/admin.js` : liste des groupes et console d'administration (`#admin`, compte du créateur seulement)
+- `js/base.js` : outils communs, navigation par adresse (`#morceaux`, `#evenements/…`) · `js/comptes.js` : connexion et membres · `js/repertoire.js` : morceaux et setlists · `js/vie.js` : accueil, agenda, cagnotte, discussions, sondages · `js/scene.js` : mode scène · `js/admin.js` : liste des groupes et console d'administration (`#admin`, compte du créateur seulement)
 - Données : sous-collections de `bands/{id}`, décrites en tête de `repertoire.js` et `vie.js` ; `people` (fiche de chaque compte) et `blocked` (comptes bloqués) pour la console. Accès contrôlé par `firestore.rules`, à publier dans la console Firebase après chaque changement.
 - `sw.js` : augmenter `CACHE` quand la liste des fichiers change.
 

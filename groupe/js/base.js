@@ -1,4 +1,4 @@
-/* Le QG, l'appli du groupe — utilitaires, accords et navigation */
+/* Le QG, l'appli du groupe — utilitaires et navigation */
 'use strict';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -19,33 +19,8 @@ function armConfirm(btn, label, fn) {
   setTimeout(() => { if (btn.dataset.armed) { delete btn.dataset.armed; btn.innerHTML = old; } }, 3000);
 }
 
-/* ---------- Accords (même notation que le Coin d'Alex) ---------- */
-const PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }, XNAMES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
-function parsePc(s) { const m = /^([A-G])([#b♯♭]?)/.exec(String(s || '').trim()); if (!m) return null; return { pc: (PC[m[1]] + (/[#♯]/.test(m[2]) ? 1 : /[b♭]/.test(m[2]) ? -1 : 0) + 12) % 12, len: m[0].length }; }
-function xpose(sym, n) {
-  n = ((n % 12) + 12) % 12; const m = /^([A-G][#b♯♭]?)(.*)$/.exec(String(sym).trim()); if (!n || !m) return sym;
-  const nm = r => XNAMES[(parsePc(r).pc + n) % 12]; let rest = m[2], bass = ''; const sl = rest.lastIndexOf('/');
-  if (sl >= 0 && /^[A-G][#b♯♭]?$/.test(rest.slice(sl + 1))) { bass = '/' + nm(rest.slice(sl + 1)); rest = rest.slice(0, sl); }
-  return nm(m[1]) + rest + bass;
-}
-const keyOf = (k, t) => { const p = parsePc(k); return p && t ? XNAMES[(p.pc + t + 120) % 12] + String(k).slice(p.len) : k || ''; };
+/* Tonalité en abrégé : « E Minor » donne « Em » */
 const keyShort = k => String(k || '').replace(/\s*Major$/i, '').replace(/\s*Minor$/i, 'm');
-const barChords = bar => String(bar).split(/\s+/).filter(Boolean);
-
-/* ---------- Grilles compressées : même format que les liens de partage du Coin d'Alex ---------- */
-const V1_URL = 'https://naaxel.github.io/le-coin-d-alex/';
-const b64u = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
-async function pack(str) {
-  if (!window.CompressionStream) return 'j' + b64u(new TextEncoder().encode(str));
-  return 'z' + b64u(new Uint8Array(await new Response(new Blob([str]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()));
-}
-async function unpack(v) {
-  if (v[0] === 'j' && /^j[[{]/.test(v)) return v.slice(1); // synchro du Coin d'Alex sans compression
-  let b = v.slice(1).replace(/-/g, '+').replace(/_/g, '/'); while (b.length % 4) b += '=';
-  const u8 = Uint8Array.from(atob(b), c => c.charCodeAt(0));
-  return v[0] === 'z' ? new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text() : new TextDecoder().decode(u8);
-}
-
 /* ---------- Dates et montants ---------- */
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const today = () => iso(new Date());
