@@ -103,7 +103,7 @@ const gcalURL = e => { const s = evSpan(e); return `https://calendar.google.com/
 const mapURL = v => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([v.name, v.address].filter(Boolean).join(' '))}`;
 function evICS(e) {
   const s = evSpan(e), x = t => String(t).replace(/([\\;,])/g, '\\$1').replace(/\n/g, '\\n'), p = s.all ? ';VALUE=DATE' : '';
-  const t = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Backline//Agenda//FR', 'BEGIN:VEVENT', `UID:${e.id}@backline`, `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d{3}/g, '')}`, `DTSTART${p}:${s.a}`, `DTEND${p}:${s.b}`, `SUMMARY:${x(e.title)}`, `LOCATION:${x(evWhere(e))}`, `DESCRIPTION:${x(evText(e))}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const t = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Le QG//Agenda//FR', 'BEGIN:VEVENT', `UID:${e.id}@le-qg`, `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d{3}/g, '')}`, `DTSTART${p}:${s.a}`, `DTEND${p}:${s.b}`, `SUMMARY:${x(e.title)}`, `LOCATION:${x(evWhere(e))}`, `DESCRIPTION:${x(evText(e))}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'text/calendar' })); a.download = `${e.title.replace(/[^\p{L}\p{N} -]/gu, '').trim() || 'evenement'}.ics`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 

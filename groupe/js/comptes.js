@@ -116,7 +116,7 @@ async function bandCreate(name) {
 async function bandInvite() {
   const b = bandCur(); let t = b.invite;
   if (!t) { t = Array.from(crypto.getRandomValues(new Uint8Array(16)), x => (x % 36).toString(36)).join(''); await AC.db.collection('invites').doc(t).set({ band: b.id }); await AC.db.collection('bands').doc(b.id).update({ invite: t }); }
-  const url = siteBase() + '#rejoindre=' + t, text = `Rejoins « ${b.name} » sur Backline`;
+  const url = siteBase() + '#rejoindre=' + t, text = `Rejoins « ${b.name} » sur Le QG`;
   try { if (navigator.share) { await navigator.share({ title: text, text, url }); return; } } catch (e) { if (e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(url); toast('Lien d\'invitation copié : envoie-le au groupe'); } catch (e) { window.prompt('Lien d\'invitation :', url); }
 }

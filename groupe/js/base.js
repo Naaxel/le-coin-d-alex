@@ -1,4 +1,4 @@
-/* Backline, l'appli du groupe — utilitaires, accords et navigation */
+/* Le QG, l'appli du groupe — utilitaires, accords et navigation */
 'use strict';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -77,7 +77,7 @@ function render() {
   document.body.dataset.view = v; RP.at = location.hash;
   $$('main > section').forEach(s => { s.hidden = s.id !== 'v-' + v; if (s.hidden) s.textContent = ''; });
   $$('nav a, #hdrAdmin').forEach(a => { if (a.hash === '#' + v || (a.hash === '#evenements' && v === 'calendrier')) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-  document.title = `${ROUTES[v] && ROUTES[v].t ? ROUTES[v].t + ' · ' : ''}Backline`;
+  document.title = `${ROUTES[v] && ROUTES[v].t ? ROUTES[v].t + ' · ' : ''}Le QG`;
   if (v === 'attente') $('#v-attente').innerHTML = '<div class="v2-empty">Chargement…</div>';
   else keepFocus(() => ROUTES[v].r($('#v-' + v), id));
   icons(); if (changed) scrollTo(0, 0);
