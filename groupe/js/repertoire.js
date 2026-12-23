@@ -51,7 +51,8 @@ function rpListen() {
   }, () => { if (RP.key === key) { RP.err = true; rpRender(); } })));
 }
 function rpStop() {
-  RP.unsub.forEach(f => f()); RP.unsub = []; v2Close(); RP.got.clear(); COLS.forEach(n => RP.c[n].clear());
+  RP.unsub.forEach(f => f()); RP.unsub = []; if (view() !== 'admin') v2Close(); // la console garde sa fiche ouverte
+  RP.got.clear(); COLS.forEach(n => RP.c[n].clear());
   Object.assign(RP, { key: '', ready: false, err: false, tab: '', q: '', tag: '', sel: null, dirty: false });
 }
 function rpRender() { render(); if (DL.live) { keepFocus(DL.live); icons(); } }
@@ -141,10 +142,10 @@ function addLookup() {
 function newSong(o) { return { title: o.title.trim(), artist: (o.artist || '').trim(), album: o.album || '', art: o.art || '', dur: o.dur || 0, key: o.key || '', bpm: o.bpm || 0, state: o.state || 'backlog', tags: o.tags || [], notes: o.notes || '', votes: {}, nc: 0, fiche: o.fiche || '', ficheAt: o.ficheAt || 0, created: Date.now(), by: AC.user.uid }; }
 function addSubmit() {
   const t = $('#adTitle').value.trim(), a = $('#adArtist').value.trim(), dup = rpSame(t, a);
-  if (dup) { const m = $('#adMsg'); m.textContent = `« ${dup.title} » est déjà dans le répertoire (${stateName(dup.state).toLowerCase()}).`; m.classList.remove('hidden'); return; }
+  if (dup) { const m = $('#adMsg'); m.textContent = `« ${dup.title} » est déjà dans le répertoire (${stateName(dup.state).toLowerCase()}).`; m.classList.remove('hidden'); return; }
   const state = $('#adState').value;
   rpSongs().add(newSong({ ...(RP.pick || {}), title: t, artist: a, state })).catch(rpFail);
-  v2Close(); toast(`« ${t} » ajouté`); if (route().k === 'morceaux') go('morceaux/' + state);
+  v2Close(); toast(`« ${t} » ajouté`); if (route().k === 'morceaux') go('morceaux/' + state);
 }
 
 /* ---------- Reprise des fiches et setlists du Coin d'Alex (cet appareil, sinon sa sauvegarde en ligne) ---------- */
@@ -229,8 +230,8 @@ function addToList(lid, ids) {
   if (lid === '__new') { const id = createList('Nouvelle setlist', ids); v2Close(); RP.sel = null; goList(id); return; }
   const l = RP.lists.get(lid); if (!l) return;
   const have = new Set(l.sets.flatMap(x => x.items)), add = ids.filter(i => !have.has(i));
-  if (!add.length) { toast(`Déjà dans « ${l.name} »`); return; }
-  saveSets(lid, l.sets.map((x, i) => (i === l.sets.length - 1 ? { ...x, items: [...x.items, ...add] } : x))); toast(`Ajouté à « ${l.name} »`);
+  if (!add.length) { toast(`Déjà dans « ${l.name} »`); return; }
+  saveSets(lid, l.sets.map((x, i) => (i === l.sets.length - 1 ? { ...x, items: [...x.items, ...add] } : x))); toast(`Ajouté à « ${l.name} »`);
 }
 
 /* ---------- Setlists ---------- */
@@ -328,12 +329,12 @@ function autoSongs(a) {
     .sort({ title: cmp, artist: (x, y) => x.artist.localeCompare(y.artist, 'fr') || cmp(x, y), votes: (x, y) => rpScore(y) - rpScore(x) || cmp(x, y), recent: (x, y) => y.created - x.created, random: (x, y) => h(x) - h(y) }[a.sort || 'title']);
   return a.max ? l.slice(0, a.max) : l;
 }
-const autoText = a => [a.state ? stateName(a.state) : 'Tous les morceaux', a.tag ? `avec « ${a.tag} »` : '', a.noTag ? `sans « ${a.noTag} »` : '', a.artist ? `artiste « ${a.artist} »` : '', a.days ? `ajoutés depuis ${a.days} jours` : '', a.venue && RP.c.venues.has(a.venue) ? `jamais joués à ${RP.c.venues.get(a.venue).name}` : '', a.max ? `${a.max} au maximum` : '', a.sort === 'random' ? 'au hasard' : ''].filter(Boolean).join(', ');
+const autoText = a => [a.state ? stateName(a.state) : 'Tous les morceaux', a.tag ? `avec « ${a.tag} »` : '', a.noTag ? `sans « ${a.noTag} »` : '', a.artist ? `artiste « ${a.artist} »` : '', a.days ? `ajoutés depuis ${a.days} jours` : '', a.venue && RP.c.venues.has(a.venue) ? `jamais joués à ${RP.c.venues.get(a.venue).name}` : '', a.max ? `${a.max} au maximum` : '', a.sort === 'random' ? 'au hasard' : ''].filter(Boolean).join(', ');
 ROUTES.auto = { t: 'Setlists auto', r: (el, id) => {
   if (!RP.ready) { el.innerHTML = rpWait(); return; }
   const a = id && RP.c.autos.get(id);
   if (!a) { el.innerHTML = `${headHTML('Setlists auto', `<button class="v2-btn main" data-au="new">${ico('plus')}Setlist auto</button>`, `<a class="v2-link" href="#setlists">${ico('list-ordered')}Setlists</a>`)}
-    ${all('autos').length ? `<ul class="v2-rows">${all('autos').sort((x, y) => x.name.localeCompare(y.name, 'fr')).map(x => { const s = autoSongs(x), d = s.reduce((n, y) => n + (y.dur || 0), 0); return `<li class="v2-row"><a class="v2-main" href="#auto/${x.id}"><span class="v2-art">${ico('wand-sparkles')}</span><span class="v2-txt"><span class="v2-l1"><b>${esc(x.name)}</b></span><span class="v2-l2">${esc(autoText(x))}</span></span></a><span class="v2-l2 mono">${plural(s.length, 'titre')}${d ? ` · ${fmtDur(d)}` : ''}</span></li>`; }).join('')}</ul>` : emptyHTML('Une setlist auto se remplit toute seule selon tes critères, par exemple « 10 morceaux validés jamais joués dans ce bar ».')}`; return; }
+    ${all('autos').length ? `<ul class="v2-rows">${all('autos').sort((x, y) => x.name.localeCompare(y.name, 'fr')).map(x => { const s = autoSongs(x), d = s.reduce((n, y) => n + (y.dur || 0), 0); return `<li class="v2-row"><a class="v2-main" href="#auto/${x.id}"><span class="v2-art">${ico('wand-sparkles')}</span><span class="v2-txt"><span class="v2-l1"><b>${esc(x.name)}</b></span><span class="v2-l2">${esc(autoText(x))}</span></span></a><span class="v2-l2 mono">${plural(s.length, 'titre')}${d ? ` · ${fmtDur(d)}` : ''}</span></li>`; }).join('')}</ul>` : emptyHTML('Une setlist auto se remplit toute seule selon tes critères, par exemple « 10 morceaux validés jamais joués dans ce bar ».')}`; return; }
   const s = autoSongs(a), d = s.reduce((n, y) => n + (y.dur || 0), 0);
   el.innerHTML = `<div class="v2-crumb"><a class="v2-link back" href="#auto">${ico('chevron-left')}Setlists auto</a></div><div class="v2-head"><h2>${esc(a.name)}</h2><button class="v2-btn main" data-au="make" ${s.length ? '' : 'disabled'}>Créer une setlist</button></div>
     <p class="v2-sum">${esc(autoText(a))} · ${plural(s.length, 'titre')}${d ? ` · ${fmtDur(d)}` : ''}</p>
@@ -382,6 +383,7 @@ function bindRepertoire() {
     const f = e.target; if (f.dataset.comForm === undefined) return; e.preventDefault(); const t = val(f, 't'); if (!t) return;
     comWrite(col(CM.n).doc(CM.id).collection('comments').doc(), { t, n: me().n, by: AC.user.uid, at: Date.now() }, 1); f.reset();
   });
+  $('main').addEventListener('submit', e => { const f = e.target; if (f.dataset.form) { e.preventDefault(); FORMS[f.dataset.form](f, f.dataset.id); } });
   songsEl.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
     if (d.rpTab) go('morceaux/' + d.rpTab);
@@ -405,7 +407,7 @@ function bindRepertoire() {
     if (d.dlgClose !== undefined) v2Close();
     else if (d.hit) { const h = RP.hits[+d.hit]; $('#adTitle').value = h.title; $('#adArtist').value = h.artist; RP.pick = h; $('#adHits').innerHTML = `<li class="v2-picked">${artHTML(h)}<span>Pochette et durée (${fmtDur(h.dur)}) retenues</span></li>`; }
     else if (d.addAll !== undefined) legacyImport(b);
-    else if (d.addLib) { const e2 = LEG.lib.find(x => x.id === d.addLib); legacySong(e2, $('#adState').value).then(x => rpSongs().add(x)).catch(rpFail); toast(`« ${e2.song.title} » ajouté`); b.closest('li').remove(); }
+    else if (d.addLib) { const e2 = LEG.lib.find(x => x.id === d.addLib); legacySong(e2, $('#adState').value).then(x => rpSongs().add(x)).catch(rpFail); toast(`« ${e2.song.title} » ajouté`); b.closest('li').remove(); }
     else if (d.sgState) rpSongs().doc(id).update({ state: d.sgState }).catch(rpFail);
     else if (d.sg === 'stage') stageIds([id]);
     else if (d.sg === 'join') ficheFields(legacyOf(RP.songs.get(id))).then(f => { updDoc('songs', id, f); RP.songs.set(id, { ...RP.songs.get(id), ...f }); openSongCard(id); toast('Grille enregistrée pour le groupe'); });

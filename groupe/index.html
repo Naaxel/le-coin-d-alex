@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Le coin d'Alex</title>
+<title>Backline</title>
 <meta name="description" content="Morceaux, setlists, concerts et cagnotte : tout ton groupe au même endroit.">
 <meta name="theme-color" content="#0b0a0d">
 <meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Coin d'Alex">
+<meta name="apple-mobile-web-app-title" content="Backline">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
@@ -23,12 +23,13 @@
 <script defer src="js/scene.js"></script>
 <script defer src="js/repertoire.js"></script>
 <script defer src="js/vie.js"></script>
+<script defer src="js/admin.js"></script>
 <script defer src="js/demarrage.js"></script>
 </head>
 <body data-view="attente">
 <header>
   <a class="brand" href="#accueil" aria-label="Accueil du groupe"><img src="icons/icon-192.png" alt="" width="36" height="36"></a>
-  <div class="who"><strong>Le coin d'Alex</strong><span id="hdrBand"></span></div>
+  <div class="who"><strong>Backline</strong><span id="hdrBand"></span></div>
   <nav aria-label="Navigation principale">
     <a href="#accueil"><i data-lucide="house" class="v2-i"></i>Accueil</a>
     <a href="#morceaux"><i data-lucide="music" class="v2-i"></i>Morceaux</a>
@@ -36,10 +37,14 @@
     <a href="#evenements"><i data-lucide="calendar-days" class="v2-i"></i>Agenda</a>
     <a href="#membres"><i data-lucide="users" class="v2-i"></i>Membres</a>
   </nav>
+  <a id="hdrAdmin" href="#admin" hidden><i data-lucide="shield" class="v2-i"></i><span>Admin</span></a>
 </header>
 <main>
   <section id="v-attente"><div class="v2-empty">Chargement…</div></section>
   <section id="v-connexion" hidden></section>
+  <section id="v-bloque" hidden></section>
+  <section id="v-groupes" hidden></section>
+  <section id="v-admin" hidden></section>
   <section id="v-accueil" hidden></section>
   <section id="v-morceaux" hidden></section>
   <section id="v-setlists" hidden></section>

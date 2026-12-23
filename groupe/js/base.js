@@ -1,4 +1,4 @@
-/* Le coin d'Alex · Groupe — utilitaires, accords et navigation */
+/* Backline, l'appli du groupe — utilitaires, accords et navigation */
 'use strict';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -69,14 +69,15 @@ function keepFocus(fn) {
 }
 function render() {
   const { k, id } = route(), a = document.activeElement, ok = AC.ready && AC.user && acctOk();
-  const v = !AC.ready ? 'attente' : !ok ? 'connexion' : !AC.bandsReady ? 'attente' : !AC.bands.length ? 'membres' : k; // sans compte : connexion ; sans groupe : création
+  const v = !AC.ready ? 'attente' : !ok ? 'connexion' : AC.blocked ? 'bloque' : k === 'admin' && isSuper() ? k : !AC.bandsReady ? 'attente' : !AC.bands.length ? 'groupes' : k === 'admin' ? 'accueil' : k; // sans compte : connexion ; sans groupe : création
   const changed = view() !== v || RP.at !== location.hash;
   if (!changed && !/^(morceaux|connexion|setlists)$/.test(v) && /^(INPUT|TEXTAREA)$/.test(a.tagName) && $('#v-' + v).contains(a)) { RP.dirty = true; return; } // saisie en cours : on attend
+  if (v !== 'admin' && SA.on) saStop();
   RP.dirty = false; if (changed && CM.id !== id && !$('#v2Dlg').open) comStop();
   document.body.dataset.view = v; RP.at = location.hash;
   $$('main > section').forEach(s => { s.hidden = s.id !== 'v-' + v; if (s.hidden) s.textContent = ''; });
-  $$('nav a').forEach(a => { if (a.hash === '#' + v || (a.hash === '#evenements' && v === 'calendrier')) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-  document.title = `${ROUTES[v] && ROUTES[v].t ? ROUTES[v].t + ' · ' : ''}Le coin d'Alex`;
+  $$('nav a, #hdrAdmin').forEach(a => { if (a.hash === '#' + v || (a.hash === '#evenements' && v === 'calendrier')) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  document.title = `${ROUTES[v] && ROUTES[v].t ? ROUTES[v].t + ' · ' : ''}Backline`;
   if (v === 'attente') $('#v-attente').innerHTML = '<div class="v2-empty">Chargement…</div>';
   else keepFocus(() => ROUTES[v].r($('#v-' + v), id));
   icons(); if (changed) scrollTo(0, 0);

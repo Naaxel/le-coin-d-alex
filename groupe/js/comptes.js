@@ -7,12 +7,12 @@ const FIREBASE_CONFIG = { // configuration publique du projet Firebase (protég�
   storageBucket: 'le-coin-d-alex.firebasestorage.app', messagingSenderId: '31706558052', appId: '1:31706558052:web:4b9ac25b9becf97e01f971'
 };
 const FB_VER = '10.14.1';
-const AC = { ready: false, user: null, all: [], bands: [], making: '', bandsReady: false, cur: store.get('st_band', ''), mode: 'choice', msg: '', busy: false, unsub: null, adding: false };
+const AC = { ready: false, user: null, all: [], bands: [], hide: '', blocked: false, unblock: null, bandsReady: false, cur: store.get('st_band', ''), mode: 'choice', msg: '', busy: false, unsub: null };
 const acctOk = () => AC.user && (AC.user.emailVerified || AC.user.providerData.some(p => p.providerId === 'google.com'));
 const me = () => ({ n: AC.user.displayName || (AC.user.email || '').split('@')[0], p: AC.user.photoURL || '' });
 const bandCur = () => AC.bands.find(b => b.id === AC.cur);
 const isAdmin = b => b && b.admins.includes(AC.user.uid);
-const setBand = id => { AC.cur = id; AC.adding = false; store.set('st_band', id); };
+const setBand = id => { AC.cur = id; store.set('st_band', id); };
 const siteBase = () => location.origin + location.pathname.replace(/index\.html$/, '');
 
 async function fbLoad() {
@@ -33,23 +33,33 @@ function acctError(e) {
   renderLogin();
 }
 function acctWatch() {
-  if (AC.unsub) { AC.unsub(); AC.unsub = null; }
-  AC.bandsReady = false; AC.bands = [];
+  [AC.unsub, AC.unblock].forEach(f => f && f()); AC.unsub = AC.unblock = null;
+  AC.bandsReady = false; AC.bands = []; AC.blocked = false;
   if (!acctOk()) { rpStop(); LEG.done = false; acctChanged(); return; }
-  AC.msg = ''; AC.mode = 'choice'; legacyLoad(); acctChanged();
+  AC.msg = ''; AC.mode = 'choice'; legacyLoad(); acctChanged(); profileSave();
+  AC.unblock = AC.db.collection('blocked').doc(AC.user.uid).onSnapshot(d => { // bloqué ou débloqué depuis la console, pris en compte en direct
+    if (d.exists === AC.blocked) return; if (!d.exists) { acctWatch(); return; }
+    AC.blocked = true; if (AC.unsub) { AC.unsub(); AC.unsub = null; } rpStop(); AC.bands = []; acctChanged();
+  }, () => {});
   AC.unsub = AC.db.collection('bands').where('members', 'array-contains', AC.user.uid).onSnapshot(s => {
     const first = !AC.bandsReady;
     AC.all = s.docs.map(d => ({ id: d.id, ...d.data() })); AC.bandsReady = true; bandsSet();
     acctChanged(); if (first) acctJoin();
   }, () => { AC.bandsReady = true; RP.err = true; acctChanged(); });
 }
-function bandsSet() { AC.bands = AC.all.filter(b => b.id !== AC.making); if (!bandCur() && AC.bands.length) setBand(AC.bands[0].id); }
+/* Fiche du compte pour la console d'administration, au plus une fois toutes les 6 heures */
+function profileSave() {
+  const u = AC.user, m = me(), k = `${u.uid} ${m.n} ${m.p}`, [t, ...r] = store.get('v2_seen', '').split(' '); if (r.join(' ') === k && Date.now() - t < 216e5) return;
+  AC.db.collection('people').doc(u.uid).set({ ...m, mail: u.email, created: Date.parse(u.metadata.creationTime) || Date.now(), last: Date.now() }).then(() => store.set('v2_seen', `${Date.now()} ${k}`)).catch(() => {});
+}
+function bandsSet() { AC.bands = AC.all.filter(b => b.id !== AC.hide); if (!bandCur() && AC.bandsReady) setBand(AC.bands.length ? AC.bands[0].id : ''); }
 /* Le compte, le groupe ou ses membres ont changé : on remet l'écran à jour */
 function acctChanged() {
   const ok = AC.ready && acctOk(), b = bandCur();
   document.body.dataset.in = ok ? '1' : '';
-  $('#hdrBand').innerHTML = !ok || !b ? 'Répertoire et setlists' : AC.bands.length > 1 ? `<select data-band aria-label="Groupe affiché">${AC.bands.map(x => `<option value="${esc(x.id)}" ${x.id === b.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` : esc(b.name);
-  if (ok && b) rpListen();
+  $('#hdrBand').innerHTML = !ok || !b ? 'Répertoire et setlists' : `<a href="#groupes" aria-label="Groupe affiché : ${esc(b.name)}. Changer de groupe">${esc(b.name)}${ico('chevrons-up-down')}</a>`;
+  $('#hdrAdmin').hidden = !ok || !isSuper();
+  if (ok && b) rpListen(); else if (RP.key) rpStop();
   render();
 }
 
@@ -87,27 +97,26 @@ function loginAct(k) {
 }
 
 /* ---------- Groupe : membres et invitations ---------- */
+ROUTES.bloque = { t: 'Accès suspendu', r: el => { el.innerHTML = emptyHTML('L\'administrateur a suspendu l\'accès de ton compte. Contacte-le si tu penses que c\'est une erreur.', '<button class="v2-btn" data-gr="out">Se déconnecter</button>'); } };
 const faceHTML = (n, p) => `<span class="v2-face">${p && /^https:\/\//.test(p) ? `<img src="${esc(p)}" alt="" referrerpolicy="no-referrer">` : esc((n || '?')[0].toUpperCase())}</span>`;
+const acctHTML = () => { const m = me(); return `<section class="v2-acct">${faceHTML(m.n, m.p)}<div class="v2-txt"><b>${esc(m.n)}</b><span class="dim">${esc(AC.user.email || '')}</span></div><button class="v2-btn" data-gr="out">Se déconnecter</button></section>
+    <p class="v2-foot">Analyseur, métronome, accordeur et cours : <a class="v2-link" href="${V1_URL}">ouvrir le Coin d'Alex ${ico('external-link')}</a></p>`; };
 ROUTES.membres = { t: 'Membres', r: el => {
-  const b = bandCur(), adm = isAdmin(b), m = me(), create = !b || AC.adding;
-  const foot = `<section class="v2-acct">${faceHTML(m.n, m.p)}<div class="v2-txt"><b>${esc(m.n)}</b><span class="dim">${esc(AC.user.email || '')}</span></div><button class="v2-btn" data-gr="out">Se déconnecter</button></section>
-    <p class="v2-foot">Analyseur, métronome, accordeur et cours : <a class="v2-link" href="${V1_URL}">ouvrir le Coin d'Alex ${ico('external-link')}</a></p>`;
-  if (create) el.innerHTML = `<div class="v2-head"><h2>${b ? 'Nouveau groupe' : 'Crée ton groupe'}</h2></div><form id="grForm" class="v2-inline"><input class="inp" name="name" required maxlength="60" placeholder="Nom du groupe" aria-label="Nom du groupe"><button class="v2-btn main">Créer</button></form>
-    <p class="dim v2-hint">Pour rejoindre un groupe qui existe déjà, ouvre le lien d'invitation envoyé par un de ses membres.</p>${b ? '<button class="v2-link" data-gr="cancel">Annuler</button>' : ''}${foot}`;
-  else el.innerHTML = `${headHTML('Membres', adm ? `<button class="v2-btn main" data-gr="invite">${ico('user-plus')}Inviter</button>` : '')}
+  const b = bandCur(), adm = isAdmin(b);
+  el.innerHTML = `${headHTML('Membres', adm ? `<button class="v2-btn main" data-gr="invite">${ico('user-plus')}Inviter</button>` : '')}
     <ul class="v2-rows">${b.members.map(u => { const i = (b.info || {})[u] || { n: 'Membre' }; return `<li class="v2-row">${faceHTML(i.n, i.p)}<span class="v2-txt"><span class="v2-l1"><b>${esc(i.n)}</b>${u === AC.user.uid ? ' <span>toi</span>' : ''}</span><span class="v2-l2">${b.admins.includes(u) ? 'Admin' : 'Membre'}</span></span>
       ${adm && u !== AC.user.uid ? `${b.admins.includes(u) ? '' : `<button class="v2-btn" data-gr="admin" data-uid="${esc(u)}">Nommer admin</button>`}<button class="v2-btn sq ghost" data-gr="rm" data-uid="${esc(u)}" aria-label="Retirer ${esc(i.n)}">${ico('user-minus')}</button>` : ''}</li>`; }).join('')}</ul>
-    <div class="v2-acts">${LEG.lib.length ? `<button class="v2-btn" data-gr="legacy">Reprendre mes morceaux du Coin d'Alex</button>` : ''}${adm && b.invite ? '<button class="v2-btn" data-gr="inviteOff">Désactiver le lien d\'invitation</button>' : ''}${adm ? '<button class="v2-btn" data-gr="name">Renommer le groupe</button>' : ''}<button class="v2-btn" data-gr="new">Créer un autre groupe</button><button class="v2-btn" data-gr="leave">Quitter le groupe</button></div>${foot}`;
+    <div class="v2-acts">${LEG.lib.length ? `<button class="v2-btn" data-gr="legacy">Reprendre mes morceaux du Coin d'Alex</button>` : ''}${adm && b.invite ? '<button class="v2-btn" data-gr="inviteOff">Désactiver le lien d\'invitation</button>' : ''}${adm ? '<button class="v2-btn" data-gr="name">Renommer le groupe</button>' : ''}<button class="v2-btn" data-gr="leave">Quitter le groupe</button></div>${acctHTML()}${adm ? '<button class="v2-link danger" data-gr="drop">Supprimer le groupe</button>' : ''}`;
 } };
 async function bandCreate(name) {
-  const uid = AC.user.uid, ref = AC.db.collection('bands').doc(); AC.making = ref.id; // caché tant que le serveur ne l'a pas enregistré : ses données seraient refusées
-  try { await ref.set({ name, members: [uid], admins: [uid], info: { [uid]: me() }, invite: null, created: Date.now() }); } catch (e) { AC.making = ''; throw e; }
-  document.activeElement.blur(); AC.making = ''; bandsSet(); setBand(ref.id); acctChanged(); go('accueil'); toast(`Groupe « ${name} » créé`);
+  const uid = AC.user.uid, ref = AC.db.collection('bands').doc(); AC.hide = ref.id; // caché tant que le serveur ne l'a pas enregistré : ses données seraient refusées
+  try { await ref.set({ name, members: [uid], admins: [uid], info: { [uid]: me() }, invite: null, created: Date.now() }); } catch (e) { AC.hide = ''; throw e; }
+  document.activeElement.blur(); AC.hide = ''; bandsSet(); setBand(ref.id); acctChanged(); go('accueil'); toast(`Groupe « ${name} » créé`);
 }
 async function bandInvite() {
   const b = bandCur(); let t = b.invite;
   if (!t) { t = Array.from(crypto.getRandomValues(new Uint8Array(16)), x => (x % 36).toString(36)).join(''); await AC.db.collection('invites').doc(t).set({ band: b.id }); await AC.db.collection('bands').doc(b.id).update({ invite: t }); }
-  const url = siteBase() + '#rejoindre=' + t, text = `Rejoins « ${b.name} » sur Le coin d'Alex`;
+  const url = siteBase() + '#rejoindre=' + t, text = `Rejoins « ${b.name} » sur Backline`;
   try { if (navigator.share) { await navigator.share({ title: text, text, url }); return; } } catch (e) { if (e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(url); toast('Lien d\'invitation copié : envoie-le au groupe'); } catch (e) { window.prompt('Lien d\'invitation :', url); }
 }
@@ -127,12 +136,13 @@ function groupAct(k, btn) {
   else if (k === 'admin') ref.update({ admins: FV.arrayUnion(u) }).catch(rpFail);
   else if (k === 'rm') armConfirm(btn, 'Sûr ?', () => ref.update({ members: FV.arrayRemove(u), admins: FV.arrayRemove(u) }).catch(rpFail));
   else if (k === 'leave') {
-    if (b.members.length === 1) { toast('Tu es seul dans ce groupe : invite quelqu\'un avant de le quitter'); return; }
+    if (b.members.length === 1) { toast('Tu es seul dans ce groupe : supprime-le plutôt'); return; }
     if (isAdmin(b) && b.admins.length === 1) { toast('Nomme d\'abord un autre admin'); return; }
     armConfirm(btn, 'Confirmer ?', () => ref.update({ members: FV.arrayRemove(AC.user.uid), admins: FV.arrayRemove(AC.user.uid) }).catch(rpFail));
   }
-  else if (k === 'new') { AC.adding = true; render(); $('#grForm input').focus(); }
-  else if (k === 'cancel') { AC.adding = false; render(); }
+  else if (k === 'new') openNewBand();
+  else if (k === 'open') { setBand(btn.dataset.id); acctChanged(); go('accueil'); }
+  else if (k === 'drop') openDropBand(b);
   else if (k === 'name') v2Open(`<h3>Renommer le groupe</h3><form data-form="band">${field('Nom du groupe', `<input name="name" class="inp" required maxlength="60" value="${esc(b.name)}">`)}<button class="v2-btn main wide">Renommer</button></form>`, 'Renommer le groupe');
   else if (k === 'legacy') legacyImport(btn);
   else if (k === 'out') { AC.auth.signOut(); }
@@ -142,8 +152,6 @@ function bindComptes() {
   if (m) { store.set('st_join', m[1]); try { history.replaceState(null, '', '#accueil'); } catch (e) {} }
   $('#v-connexion').addEventListener('click', e => { const b = e.target.closest('[data-lg]'); if (b) loginAct(b.dataset.lg); });
   $('#v-connexion').addEventListener('submit', e => { e.preventDefault(); loginEmail(e.target); });
-  $('#v-membres').addEventListener('click', e => { const b = e.target.closest('[data-gr]'); if (b) groupAct(b.dataset.gr, b); });
-  $('#v-membres').addEventListener('submit', e => { e.preventDefault(); const n = e.target.elements.name.value.trim(); if (n) bandCreate(n).catch(rpFail); });
-  document.addEventListener('change', e => { if (e.target.matches('[data-band]')) { setBand(e.target.value); acctChanged(); } });
+  $('main').addEventListener('click', e => { const b = e.target.closest('[data-gr]'); if (b) groupAct(b.dataset.gr, b); });
   fbLoad().catch(() => { AC.ready = true; AC.msg = 'Le service de connexion ne répond pas. Vérifie ta connexion internet, puis recharge la page.'; acctChanged(); });
 }
