@@ -9,11 +9,11 @@ async function openStage(songs) {
 function closeStage() { ST.on = false; clickStop(); $('#stage').hidden = true; document.body.classList.remove('noscroll'); try { ST.lock?.release(); ST.lock = null; if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} }
 function stageGo(d) { const n = ST.i + d; if (n < 0 || n >= ST.list.length) return; clickStop(); ST.i = n; renderStage(); }
 function renderStage() {
-  const s = ST.list[ST.i], z = ST.size, nx = ST.list[ST.i + 1], tn = tuneOf(s), was = ST.i ? tuneOf(ST.list[ST.i - 1]) : '';
+  const s = ST.list[ST.i], z = ST.size, nx = ST.list[ST.i + 1], kit = kitOf(s), chg = kitText(kit, ST.i ? kitOf(ST.list[ST.i - 1]) : undefined), next = nx ? kitText(kitOf(nx), kit) : '';
   $('#stPos').textContent = `${ST.i + 1}/${ST.list.length}`; $('#stTitle').textContent = s.title; $('#stMeta').textContent = [s.artist, s.bpm ? `${s.bpm} BPM` : '', keyShort(s.key)].filter(Boolean).join(' · ');
   $('#stClick').disabled = !s.bpm; $('#stPrev').disabled = !ST.i; $('#stNext').disabled = !nx;
-  $('#stBody').innerHTML = `${tn || was ? `<p class="st-tune${tn === was ? '' : ' chg'}">${esc(tn === was ? tn : tuneText(tn))}</p>` : ''}<div class="st-solo" style="font-size:calc(${z} * clamp(2rem,9vw,5rem))">${esc(s.title)}</div>${s.notes ? `<p class="st-notes" style="font-size:calc(${z} * clamp(1rem,3vw,1.4rem))">${esc(s.notes)}</p>` : ''}
-    ${nx ? `<button class="v2-btn wide st-next" data-st="1"><span>Suivant : ${esc(nx.title)}${tuneOf(nx) === tn ? '' : `<b>${esc(tuneText(tuneOf(nx)))}</b>`}</span></button>` : '<p class="dim st-end">Fin de la setlist</p>'}`;
+  $('#stBody').innerHTML = `${chg || kitText(kit) ? `<p class="st-tune${chg ? ' chg' : ''}">${esc(chg || kitText(kit))}</p>` : ''}<div class="st-solo" style="font-size:calc(${z} * clamp(2rem,9vw,5rem))">${esc(s.title)}</div>${s.notes ? `<p class="st-notes" style="font-size:calc(${z} * clamp(1rem,3vw,1.4rem))">${esc(s.notes)}</p>` : ''}
+    ${nx ? `<button class="v2-btn wide st-next" data-st="1"><span>Suivant : ${esc(nx.title)}${next ? `<b>${esc(next)}</b>` : ''}</span></button>` : '<p class="dim st-end">Fin de la setlist</p>'}`;
   $('#stBody').scrollTo(0, 0); clickLabel();
 }
 /* Clic : programmé un peu en avance sur l'horloge audio, donc régulier */

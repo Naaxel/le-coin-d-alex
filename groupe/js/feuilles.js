@@ -5,14 +5,14 @@
 
 /* ---------- Réglages, gardés sur l'appareil ---------- */
 const PR_DEF = {
-  scene: { num: true, art: false, dur: false, key: true, bpm: false, tune: true, tags: true, notes: false, up: true, short: true, head: true, land: false, cols: 0, marg: 10 },
-  regie: { num: true, art: true, dur: true, key: true, bpm: true, tune: true, tags: true, notes: true, up: false, short: false, head: true, land: false, cols: 0, marg: 10 }
+  scene: { num: true, art: false, dur: false, key: true, bpm: false, tune: true, gtr: true, tags: true, notes: false, up: true, short: true, head: true, land: false, cols: 0, marg: 10 },
+  regie: { num: true, art: true, dur: true, key: true, bpm: true, tune: true, gtr: true, tags: true, notes: true, up: false, short: false, head: true, land: false, cols: 0, marg: 10 }
 };
 const PR = (() => { let s = {}; try { s = JSON.parse(store.get('qg_print', '{}')) || {}; } catch (e) {} return { mode: s.mode === 'regie' ? 'regie' : 'scene', scene: { ...PR_DEF.scene, ...s.scene }, regie: { ...PR_DEF.regie, ...s.regie }, l: s.l || {}, doc: null }; })();
 const prSave = () => store.set('qg_print', JSON.stringify({ mode: PR.mode, scene: PR.scene, regie: PR.regie, l: PR.l }));
 /* Propre à chaque setlist : découpage en pages, taille du texte par format, date ou lieu */
 const prOwn = id => PR.l[id] || (PR.l[id] = {});
-const PR_CHK = [['num', 'Numéros'], ['tune', 'Accordages'], ['tags', 'Étiquettes'], ['key', 'Tonalité'], ['bpm', 'Tempo'], ['dur', 'Durées'], ['art', 'Artistes'], ['notes', 'Notes de jeu'], ['up', 'Majuscules'], ['short', 'Titres raccourcis'], ['head', 'En-tête']];
+const PR_CHK = [['num', 'Numéros'], ['tune', 'Accordages'], ['gtr', 'Guitares'], ['tags', 'Étiquettes'], ['key', 'Tonalité'], ['bpm', 'Tempo'], ['dur', 'Durées'], ['art', 'Artistes'], ['notes', 'Notes de jeu'], ['up', 'Majuscules'], ['short', 'Titres raccourcis'], ['head', 'En-tête']];
 const PT = 72 / 25.4; // points par millimètre
 
 /* ---------- Polices : chargées une fois, mesurées à 100 px ---------- */
@@ -37,17 +37,17 @@ const prCut = t => t.replace(/\s*[([]([^()[\]]*)[)\]]/g, (all, x) => (PR_ED.test
 function prSource(id) { // setlist classique ou automatique
   const l = RP.lists.get(id), a = !l && RP.c.autos.get(id);
   if (!l && !a) return null;
-  const sets = (l ? l.sets.map(x => ({ name: x.name, songs: x.items.map(i => RP.songs.get(i)).filter(Boolean) })) : [{ name: '', songs: autoSongs(a) }]).filter(x => x.songs.length);
+  const sets = (l ? l.sets.map(x => ({ name: x.name, songs: x.items.map(i => playAs(l, i)).filter(Boolean) })) : [{ name: '', songs: autoSongs(a) }]).filter(x => x.songs.length);
   return { id, auto: !!a, name: (l || a).name, sets, n: sets.reduce((n, x) => n + x.songs.length, 0) };
 }
 function prSets(src, o) {
   const U = s => (o.up ? s.toLocaleUpperCase('fr') : s), cuts = new Map(); let n = 0;
   if (o.short) src.sets.forEach(x => x.songs.forEach(s => { const c = prCut(s.title); cuts.set(c, (cuts.get(c) || new Set()).add(s.title)); }));
   const title = s => { const c = prCut(s.title); return o.short && cuts.get(c).size === 1 ? c : s.title; }; // deux versions d'un même titre : on garde ce qui les distingue
-  const flow = tuneFlow(src.sets.map(x => x.songs)), U1 = t => U(tuneText(t));
+  const see = { tune: o.tune, gtr: o.gtr }, flow = kitFlow(src.sets.map(x => x.songs), see);
   return src.sets.map((x, si) => ({
     name: x.name, dur: x.songs.reduce((t, s) => t + (s.dur || 0), 0),
-    rows: x.songs.map((s, i) => ({ tune: o.tune && tuneOf(s) ? U1(tuneOf(s)) : '', chg: o.tune && flow[si][i] !== undefined ? U1(flow[si][i]) : '', n: String(++n), t: U(title(s)), art: o.art ? s.artist || '' : '', dur: o.dur ? fmtDur(s.dur) : '', key: o.key ? keyShort(s.key) : '', bpm: o.bpm && s.bpm ? `${s.bpm} bpm` : '', tags: o.tags ? (o.tune ? tuneTags(s) : s.tags || []).map(U) : [], notes: o.notes ? (s.notes || '').trim() : '' }))
+    rows: x.songs.map((s, i) => ({ kit: U(kitText(kitOf(s, see))), chg: flow[si][i] ? U(flow[si][i].text) : '', n: String(++n), t: U(title(s)), art: o.art ? s.artist || '' : '', dur: o.dur ? fmtDur(s.dur) : '', key: o.key ? keyShort(s.key) : '', bpm: o.bpm && s.bpm ? `${s.bpm} bpm` : '', tags: o.tags ? kitTags(s).map(U) : [], notes: o.notes ? (s.notes || '').trim() : '' }))
   }));
 }
 
@@ -93,7 +93,7 @@ function prFlow(sets, o, W, { keep, inline, band, wrap }) {
       if (keep && y && y + all > h && all <= h) next();
       it.forEach((b, i) => {
         const need = b.h + (b.gap && y ? b.gap : 0) + (b.head || b.chg ? it.slice(i + 1, i + (b.head ? 3 : 2)).reduce((s, z) => s + z.h, 0) : 0); // un bandeau ne reste pas seul en bas
-        if (y && y + need > h + .01) { next(); if (b.r && b.r.tune) { cols[cols.length - 1].push({ chg: b.r.tune + (o.up ? ' (SUITE)' : ' (suite)'), h: S * PR_CHG, y: 0 }); y = S * PR_CHG; } } // l'accordage en cours est rappelé en haut
+        if (y && y + need > h + .01) { next(); if (b.r && b.r.kit) { cols[cols.length - 1].push({ chg: b.r.kit + (o.up ? ' (SUITE)' : ' (suite)'), h: S * PR_CHG, y: 0 }); y = S * PR_CHG; } } // l'accordage et la guitare en cours sont rappelés en haut
         const g = b.gap && y ? b.gap : 0; cols[cols.length - 1].push({ ...b, y: y + g }); y += g + b.h;
       });
     });
@@ -139,7 +139,7 @@ function prDrawPage(pg, f, o, x0, y0, H) {
         if (b.chg) { const h = S * .62, k = Math.min(1, (cw - fl.left * S - S * .3) / (prWidth('b', b.chg) * S * .44)); R(x, y + S * .08, cw, h, 214); T(x + Math.max(fl.left, .25) * S, y + S * .08 + h / 2 + S * .44 * k * .35, S * .44 * k, 'b', b.chg); return; }
         add += g; const top = y + g / 2, lh = o.up ? 1.08 : 1.16, mid = top + S * lh / 2, at = z => mid + S * z * .35, base = at(1), r = b.r; // tout est centré sur la hauteur des capitales
         let cx = x + fl.left * S;
-        if (o.num) { if (r.tune) R(x - S * .1, mid - S * .3, (fl.cw.num + .2) * S, S * .6, 0, S * .1); T(x + fl.cw.num * S, at(.52), S * .52, r.tune ? 'b' : 'm', r.n, 'r', r.tune ? 255 : 70); } // numéro en noir : pas l'accordage standard
+        if (o.num) { if (r.kit) R(x - S * .1, mid - S * .3, (fl.cw.num + .2) * S, S * .6, 0, S * .1); T(x + fl.cw.num * S, at(.52), S * .52, r.kit ? 'b' : 'm', r.n, 'r', r.kit ? 255 : 70); } // numéro en noir : autre accordage ou autre guitare
         b.ls.forEach((t, j) => T(cx, at(b.k) + j * S * lh, S * b.k, b.f, t)); let my = mid + (b.ls.length - 1) * S * lh, ny = my + S * lh / 2; cx += b.w * S;
         if (b.art) { T(cx + S * .3, base, S * .5, 'm', r.art, 'l', 70); cx += S * (.3 + prWidth('m', r.art) * .5); }
         if (b.tagsUnder) { cx = x + fl.left * S - S * .16; my = ny + S * .32; ny += S * .8; } else if (r.tags.length) cx += S * .1;
