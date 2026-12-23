@@ -21,10 +21,10 @@ const toVote = () => all('polls').filter(p => !p.closed && !((p.votes || {})[AC.
 /* ---------- Accueil du groupe : toutes les parties en tuiles, avec leur nombre ---------- */
 ROUTES.accueil = { t: '', r: el => {
   if (!RP.ready) { el.innerHTML = rpWait(); return; }
-  const b = bandCur(), n = k => all('songs').filter(s => s.state === k).length, next = upcoming().filter(e => e.status !== 'annule'), polls = toVote();
-  const tile = (h, i, l, c, k = '') => `<a class="v2-tile ${k}" href="#${h}">${ico(i)}<b>${l}</b><span class="mono">${c}</span></a>`, sec = (t, x) => `<section><h3>${t}</h3><div class="v2-tiles">${x.join('')}</div></section>`;
+  const b = bandCur(), n = k => all('songs').filter(s => s.state === k).length, next = partOn('agenda') ? upcoming().filter(e => e.status !== 'annule') : [], polls = partOn('sondages') ? toVote() : [];
+  const tile = (h, i, l, c, k = '') => (!partOn(partOf(h)) ? '' : `<a class="v2-tile ${k}" href="#${h}">${ico(i)}<b>${l}</b><span class="mono">${c}</span></a>`), sec = (t, x) => (!x.some(Boolean) ? '' : `<section><h3>${t}</h3><div class="v2-tiles">${x.join('')}</div></section>`);
   const top = all('songs').filter(s => s.state === 'backlog' && rpScore(s) > 0).sort((x, y) => rpScore(y) - rpScore(x)).slice(0, 4);
-  el.innerHTML = `<div class="v2-head home"><h2>${esc(b.name)}</h2>${RP.songs.size ? '' : `<button class="v2-btn main" data-home="add">${ico('plus')}Morceau</button>`}</div>
+  el.innerHTML = `<div class="v2-head home"><h2>${esc(b.name)}</h2>${RP.songs.size ? '' : `<button class="v2-btn main" data-home="add">${ico('plus')}Morceau</button>`}${isAdmin(b) ? `<button class="v2-btn" data-gr="opts">${ico('settings-2')}Options</button>` : ''}</div>
     ${next.length || polls.length ? `<section class="v2-next">${next.slice(0, 2).map(e => `<article><a href="#evenements/${e.id}"><time>${fmtDate(e.date)}${e.start ? ` · ${e.start}` : ''}</time><b>${esc(e.title)}</b><span class="v2-l2">${evTags(e)}${esc(venueName(e))}</span></a>${rsvpHTML(e)}</article>`).join('')}
       ${polls.slice(0, 2).map(p => `<article><a href="#sondages"><time>Sondage</time><b>${esc(p.q)}</b></a><a class="v2-btn" href="#sondages">Voter</a></article>`).join('')}</section>` : ''}
     ${sec('Répertoire', [tile('morceaux/approved', 'circle-check', 'Validés', n('approved'), 'approved'), tile('morceaux/working', 'guitar', 'En travail', n('working'), 'working'), tile('morceaux/backlog', 'lightbulb', 'Idées', n('backlog'), 'backlog'), tile('morceaux/rejected', 'circle-x', 'Refusés', n('rejected'), 'rejected'), tile('setlists', 'list-ordered', 'Setlists', all('setlists').filter(l => !l.archived).length), tile('auto', 'wand-sparkles', 'Setlists auto', RP.c.autos.size)])}
@@ -57,7 +57,7 @@ function eventPage(el, e) {
       ${off.length ? `<p class="v2-warn">${ico('calendar-x-2')}<span>Absence ce jour-là : ${off.map(x => `${esc(whoName(x.uid))}${x.why ? ` (${esc(x.why)})` : ''}`).join(', ')}</span></p>` : ''}</section>
     ${v ? `<section class="v2-card"><h3>Lieu</h3><p><b>${esc(v.name)}</b></p>${v.address ? `<p class="dim">${esc(v.address)}</p>` : ''}<div class="v2-acts"><button class="v2-btn" data-venue="${v.id}">Voir la fiche</button><a class="v2-btn" href="${esc(mapURL(v))}" target="_blank" rel="noopener">${ico('map-pin')}Plan</a></div></section>` : ''}
     <section class="v2-card"><h3>Setlist</h3>${l ? `<p><b>${esc(l.name)}</b></p><p class="dim">${plural(listCount(l), 'titre')}${listDur(l) ? ` · ${fmtDur(listDur(l))}` : ''}</p><div class="v2-acts"><a class="v2-btn" href="#setlists/${l.id}">Ouvrir la setlist</a>${listCount(l) ? `<a class="v2-btn" href="#imprimer/${l.id}">${ico('printer')}Imprimer</a>` : ''}</div>` : '<p class="dim">Pas encore de setlist.</p><div class="v2-acts"><button class="v2-btn" data-ev="edit">Choisir une setlist</button></div>'}</section>
-    ${e.fee ? `<section class="v2-card"><h3>Cachet</h3><p class="v2-big">${euro(e.fee)}</p><label class="v2-chk"><input type="checkbox" data-paid ${e.paid ? 'checked' : ''}>Payé, à compter dans la cagnotte</label></section>` : ''}
+    ${e.fee ? `<section class="v2-card"><h3>Cachet</h3><p class="v2-big">${euro(e.fee)}</p><label class="v2-chk"><input type="checkbox" data-paid ${e.paid ? 'checked' : ''}>${partOn('cagnotte') ? 'Payé, à compter dans la cagnotte' : 'Payé'}</label></section>` : ''}
     ${e.notes ? `<section class="v2-card"><h3>Notes</h3><p class="pre">${esc(e.notes)}</p></section>` : ''}</div>
     ${comHTML(e.id)}<button class="v2-link danger" data-ev="del">Supprimer l'événement</button>`;
   comOn('events', e.id);
@@ -186,7 +186,7 @@ FORMS.decide = (f, id) => { updDoc('talks', id, { decision: val(f, 'decision'), 
 ROUTES.cagnotte = { t: 'Cagnotte', r: el => {
   if (!RP.ready) { el.innerHTML = rpWait(); return; }
   const from = UI.per === 'month' ? today().slice(0, 7) : UI.per === 'year' ? today().slice(0, 4) : '', per = all('money').filter(m => m.date.startsWith(from)), sum = s => per.filter(m => m.amount * s > 0).reduce((n, m) => n + m.amount, 0);
-  const rows = per.filter(m => UI.mo === 'all' || (UI.mo === 'in') === (m.amount > 0)).sort((a, b) => b.date.localeCompare(a.date) || b.created - a.created), due = all('events').filter(e => e.fee && !e.paid && e.status === 'ok' && evEnd(e) < today());
+  const rows = per.filter(m => UI.mo === 'all' || (UI.mo === 'in') === (m.amount > 0)).sort((a, b) => b.date.localeCompare(a.date) || b.created - a.created), due = !partOn('agenda') ? [] : all('events').filter(e => e.fee && !e.paid && e.status === 'ok' && evEnd(e) < today());
   el.innerHTML = `${headHTML('Cagnotte', `<button class="v2-btn main" data-money="">${ico('plus')}Opération</button>`)}
     <div class="v2-sums"><div><span>Solde</span><b>${euro(balance())}</b></div><div><span>Entrées</span><b class="in">${signed(sum(1))}</b></div><div><span>Dépenses</span><b class="out">${euro(sum(-1))}</b></div></div>
     ${due.length ? `<p class="v2-warn">${ico('clock')}<span>Cachet à recevoir : ${due.map(e => `<a href="#evenements/${e.id}">${esc(e.title)} (${euro(e.fee)})</a>`).join(', ')}</span></p>` : ''}
@@ -194,7 +194,7 @@ ROUTES.cagnotte = { t: 'Cagnotte', r: el => {
     ${rows.length ? `<ul class="v2-rows">${rows.map(m => `<li class="v2-row"><button class="v2-main" data-money="${m.id}"><span class="v2-art">${ico(m.amount > 0 ? 'arrow-down-left' : 'arrow-up-right')}</span><span class="v2-txt"><span class="v2-l1"><b>${esc(m.label)}</b></span><span class="v2-l2">${m.tag ? tagHTML(m.tag) : ''}${fmtDate(m.date)} · ${esc(whoName(m.by))}</span></span></button><span class="v2-fee ${m.amount > 0 ? 'in' : 'out'}">${signed(m.amount)}</span></li>`).join('')}</ul>` : emptyHTML(RP.c.money.size ? 'Aucune opération sur cette période.' : 'Note ici les cachets reçus et les dépenses du groupe pour connaître le solde à tout moment.')}`;
 } };
 function openMoney(id) {
-  const m = RP.c.money.get(id) || { date: today(), amount: -1 }, auto = m.event && RP.c.events.has(m.event), tags = [...new Set(['Concert', 'Matériel', 'Studio', 'Transport', ...all('money').map(x => x.tag).filter(Boolean)])];
+  const m = RP.c.money.get(id) || { date: today(), amount: -1 }, auto = m.event && partOn('agenda') && RP.c.events.has(m.event), tags = [...new Set(['Concert', 'Matériel', 'Studio', 'Transport', ...all('money').map(x => x.tag).filter(Boolean)])];
   if (auto) { v2Open(`<h3>${esc(m.label)}</h3><p class="v2-big in">${signed(m.amount)}</p><p class="dim">${fmtDate(m.date, true)}</p><p>Cette entrée suit le cachet de l'événement : modifie-la depuis l'événement.</p><div class="v2-acts"><a class="v2-btn main" href="#evenements/${m.event}" data-dlg-link>Voir l'événement</a></div>`, 'Opération'); return; }
   v2Open(`<h3>${id ? 'Modifier l\'opération' : 'Nouvelle opération'}</h3><form data-form="money" data-id="${id || ''}" class="v2-grid" autocomplete="off"><div class="v2-seg two full" role="group" aria-label="Sens">${[['out', 'Dépense', m.amount <= 0], ['in', 'Entrée', m.amount > 0]].map(([k, l, on]) => `<label><input type="radio" name="dir" value="${k}" ${on ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div>
     ${field('Libellé', `<input name="label" class="inp" required maxlength="100" value="${esc(m.label || '')}" placeholder="Cordes, location du studio…">`, 'full')}${field('Montant (€)', `<input name="amount" type="number" min="0.01" step="0.01" inputmode="decimal" class="inp" required value="${id ? Math.abs(m.amount) : ''}">`)}${field('Date', `<input name="date" type="date" class="inp" required value="${m.date}">`)}
@@ -230,7 +230,7 @@ ROUTES.etiquettes = { t: 'Étiquettes', r: el => {
 } };
 function tagSet(old, neu) { const b = AC.db.batch(); all('songs').filter(s => (s.tags || []).includes(old)).forEach(s => b.update(rpSongs().doc(s.id), { tags: [...new Set(s.tags.map(t => (t === old ? neu : t)).filter(Boolean))] })); all('autos').forEach(a => ['tag', 'noTag'].forEach(k => { if (a[k] === old) b.update(col('autos').doc(a.id), { [k]: neu }); })); b.commit().catch(rpFail); }
 FORMS.tag = (f, old) => { const n = val(f, 'name').replace(/,/g, ' ').trim(); if (n && n !== old) tagSet(old, n); v2Close(); };
-FORMS.band = f => { AC.db.collection('bands').doc(AC.cur).update({ name: val(f, 'name') }).catch(rpFail); v2Close(); };
+FORMS.band = f => { AC.db.collection('bands').doc(AC.cur).update({ name: val(f, 'name'), off: PARTS.map(x => x[0]).filter(k => !f.elements[k].checked) }).catch(rpFail); v2Close(); toast('Options enregistrées'); };
 
 function bindVie() {
   document.addEventListener('click', e => {
@@ -256,6 +256,6 @@ function bindVie() {
   });
   document.addEventListener('change', e => {
     if (e.target.dataset.per !== undefined) { UI.per = e.target.value; render(); }
-    else if (e.target.dataset.paid !== undefined) { const id = route().id, paid = e.target.checked; e.target.blur(); updDoc('events', id, { paid }); feeSync(id, { ...RP.c.events.get(id), paid }); toast(paid ? 'Cachet ajouté à la cagnotte' : 'Cachet retiré de la cagnotte'); }
+    else if (e.target.dataset.paid !== undefined) { const id = route().id, paid = e.target.checked; e.target.blur(); updDoc('events', id, { paid }); feeSync(id, { ...RP.c.events.get(id), paid }); if (partOn('cagnotte')) toast(paid ? 'Cachet ajouté à la cagnotte' : 'Cachet retiré de la cagnotte'); }
   });
 }

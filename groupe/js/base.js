@@ -33,6 +33,13 @@ const plural = (n, w) => `${n} ${w.split(' ').map(x => (n > 1 ? (/(eau)$/.test(x
 const ROUTES = {}; // rempli par chaque fichier : nom → { t: titre, r: fonction d'affichage }
 const route = () => { const [k, id] = location.hash.slice(1).split('/'); return { k: ROUTES[k] ? k : 'accueil', id: id || '' }; };
 const view = () => document.body.dataset.view;
+/* Rubriques qu'un groupe peut masquer pour tous ses membres : bands/{id} { off: ['agenda'…] }. Rien n'est effacé. */
+const PARTS = [
+  ['agenda', 'Agenda', 'Événements, calendrier, lieux et absences', ['evenements', 'calendrier', 'lieux', 'dispos']], ['auto', 'Setlists auto', 'Setlists remplies selon des critères'], ['discussions', 'Discussions', 'Sujets à débattre et décisions'],
+  ['cagnotte', 'Cagnotte', 'Cachets et dépenses du groupe'], ['sondages', 'Sondages', 'Questions à voter'], ['etiquettes', 'Étiquettes', 'Page pour renommer ou supprimer les étiquettes']
+];
+const partOn = k => { const o = (bandCur() || {}).off; return !Array.isArray(o) || !o.includes(k); };
+const partOf = r => (PARTS.find(([k, , , l]) => (l || [k]).includes(r)) || [''])[0]; // rubrique d'un écran
 const go = h => { if (location.hash === '#' + h) render(); else location.hash = h; };
 /* Redessiner sans perdre la place du clavier */
 function keepFocus(fn) {
@@ -44,13 +51,14 @@ function keepFocus(fn) {
 }
 function render() {
   const { k, id } = route(), a = document.activeElement, ok = AC.ready && AC.user && acctOk();
-  const v = !AC.ready ? 'attente' : !ok ? 'connexion' : AC.blocked ? 'bloque' : k === 'admin' && isSuper() ? k : !AC.bandsReady ? 'attente' : !AC.bands.length ? 'groupes' : k === 'admin' ? 'accueil' : k; // sans compte : connexion ; sans groupe : création
+  const v = !AC.ready ? 'attente' : !ok ? 'connexion' : AC.blocked ? 'bloque' : k === 'admin' && isSuper() ? k : !AC.bandsReady ? 'attente' : !AC.bands.length ? 'groupes' : k === 'admin' || !partOn(partOf(k)) ? 'accueil' : k; // sans compte : connexion ; sans groupe : création
   const changed = view() !== v || RP.at !== location.hash;
   if (!changed && !/^(morceaux|connexion|setlists)$/.test(v) && /^(INPUT|TEXTAREA)$/.test(a.tagName) && $('#v-' + v).contains(a)) { RP.dirty = true; return; } // saisie en cours : on attend
   if (v !== 'admin' && SA.on) saStop();
   RP.dirty = false; if (changed && CM.id !== id && !$('#v2Dlg').open) comStop();
   document.body.dataset.view = v; RP.at = location.hash;
   $$('main > section').forEach(s => { s.hidden = s.id !== 'v-' + v; if (s.hidden) s.textContent = ''; });
+  $$('nav a').forEach(a => { a.hidden = !partOn(partOf(a.hash.slice(1))); });
   $$('nav a, #hdrAdmin').forEach(a => { if (a.hash === '#' + v || (a.hash === '#evenements' && v === 'calendrier') || (a.hash === '#setlists' && (v === 'imprimer' || v === 'auto'))) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   document.title = `${ROUTES[v] && ROUTES[v].t ? ROUTES[v].t + ' · ' : ''}Le QG`;
   if (v === 'attente') $('#v-attente').innerHTML = '<div class="v2-empty">Chargement…</div>';

@@ -105,7 +105,7 @@ ROUTES.membres = { t: 'Membres', r: el => {
   el.innerHTML = `${headHTML('Membres', adm ? `<button class="v2-btn main" data-gr="invite">${ico('user-plus')}Inviter</button>` : '')}
     <ul class="v2-rows">${b.members.map(u => { const i = (b.info || {})[u] || { n: 'Membre' }; return `<li class="v2-row">${faceHTML(i.n, i.p)}<span class="v2-txt"><span class="v2-l1"><b>${esc(i.n)}</b>${u === AC.user.uid ? ' <span>toi</span>' : ''}</span><span class="v2-l2">${b.admins.includes(u) ? 'Admin' : 'Membre'}</span></span>
       ${adm && u !== AC.user.uid ? `${b.admins.includes(u) ? '' : `<button class="v2-btn" data-gr="admin" data-uid="${esc(u)}">Nommer admin</button>`}<button class="v2-btn sq ghost" data-gr="rm" data-uid="${esc(u)}" aria-label="Retirer ${esc(i.n)}">${ico('user-minus')}</button>` : ''}</li>`; }).join('')}</ul>
-    <div class="v2-acts">${adm && b.invite ? '<button class="v2-btn" data-gr="inviteOff">Désactiver le lien d\'invitation</button>' : ''}${adm ? '<button class="v2-btn" data-gr="name">Renommer le groupe</button>' : ''}<button class="v2-btn" data-gr="leave">Quitter le groupe</button></div>${acctHTML()}${adm ? '<button class="v2-link danger" data-gr="drop">Supprimer le groupe</button>' : ''}`;
+    <div class="v2-acts">${adm && b.invite ? '<button class="v2-btn" data-gr="inviteOff">Désactiver le lien d\'invitation</button>' : ''}${adm ? '<button class="v2-btn" data-gr="opts">Options du groupe</button>' : ''}<button class="v2-btn" data-gr="leave">Quitter le groupe</button></div>${acctHTML()}${adm ? '<button class="v2-link danger" data-gr="drop">Supprimer le groupe</button>' : ''}`;
 } };
 async function bandCreate(name) {
   const uid = AC.user.uid, ref = AC.db.collection('bands').doc(); AC.hide = ref.id; // caché tant que le serveur ne l'a pas enregistré : ses données seraient refusées
@@ -142,7 +142,9 @@ function groupAct(k, btn) {
   else if (k === 'new') openNewBand();
   else if (k === 'open') { setBand(btn.dataset.id); acctChanged(); go('accueil'); }
   else if (k === 'drop') openDropBand(b);
-  else if (k === 'name') v2Open(`<h3>Renommer le groupe</h3><form data-form="band">${field('Nom du groupe', `<input name="name" class="inp" required maxlength="60" value="${esc(b.name)}">`)}<button class="v2-btn main wide">Renommer</button></form>`, 'Renommer le groupe');
+  else if (k === 'opts') v2Open(`<h3>Options du groupe</h3><form data-form="band">${field('Nom du groupe', `<input name="name" class="inp" required maxlength="60" value="${esc(b.name)}">`)}
+    <fieldset class="v2-parts"><legend>Rubriques affichées</legend><p class="dim">Décoche celles que le groupe n'utilise pas : elles disparaissent pour tous les membres. Rien n'est effacé, tout revient si tu les recoches.</p>
+      ${PARTS.map(([p, l, x]) => `<label class="v2-chk"><input type="checkbox" name="${p}" ${partOn(p) ? 'checked' : ''}><span><b>${l}</b><small>${x}</small></span></label>`).join('')}</fieldset><button class="v2-btn main wide">Enregistrer</button></form>`, 'Options du groupe');
   else if (k === 'out') { AC.auth.signOut(); }
 }
 function bindComptes() {
