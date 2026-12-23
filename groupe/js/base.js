@@ -51,7 +51,7 @@ function render() {
   RP.dirty = false; if (changed && CM.id !== id && !$('#v2Dlg').open) comStop();
   document.body.dataset.view = v; RP.at = location.hash;
   $$('main > section').forEach(s => { s.hidden = s.id !== 'v-' + v; if (s.hidden) s.textContent = ''; });
-  $$('nav a, #hdrAdmin').forEach(a => { if (a.hash === '#' + v || (a.hash === '#evenements' && v === 'calendrier')) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  $$('nav a, #hdrAdmin').forEach(a => { if (a.hash === '#' + v || (a.hash === '#evenements' && v === 'calendrier') || (a.hash === '#setlists' && (v === 'imprimer' || v === 'auto'))) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   document.title = `${ROUTES[v] && ROUTES[v].t ? ROUTES[v].t + ' · ' : ''}Le QG`;
   if (v === 'attente') $('#v-attente').innerHTML = '<div class="v2-empty">Chargement…</div>';
   else keepFocus(() => ROUTES[v].r($('#v-' + v), id));
