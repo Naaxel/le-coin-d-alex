@@ -1,8 +1,8 @@
 /* =====================================================================
    RÉPERTOIRE : morceaux, setlists et setlists automatiques du groupe
-   bands/{id}/songs     { title, artist, album, art, dur (s), key, bpm, state, tags[], notes, votes{uid:±1}, nc }
+   bands/{id}/songs     { title, artist, album, art, dur (s), key, bpm, tune, state, tags[], notes, votes{uid:±1}, nc }
    bands/{id}/setlists  { name, sets: [{ id, name, items: [idMorceau] }], locked, archived }
-   bands/{id}/autos     { name, state, tag, noTag, artist, days, venue, sort, max }
+   bands/{id}/autos     { name, state, tag, noTag, tune, artist, days, venue, sort, max }
    Chaque document porte aussi created (date) et by (auteur).
    ===================================================================== */
 const STATES = [['approved', 'Validés', 'Validé'], ['working', 'En travail', 'En travail'], ['backlog', 'Idées', 'Idée'], ['rejected', 'Refusés', 'Refusé']];
@@ -37,6 +37,7 @@ const whoName = uid => ((bandCur() || {}).info || {})[uid]?.n || (AC.user && uid
 const CODES = ['type', 'status', 'state', 'date', 'end', 'arrive', 'check', 'start', 'stop', 'from', 'to', 'setlist', 'venue', 'event'], NUMS = ['dur', 'bpm', 'nc', 'fee', 'amount', 'cap', 'days', 'max', 'created', 'at'];
 function clean(d) {
   CODES.forEach(k => { if (d[k] !== undefined) d[k] = String(d[k] ?? '').replace(/[^\w:.-]/g, ''); }); NUMS.forEach(k => { if (d[k] !== undefined) d[k] = +d[k] || 0; });
+  if (d.tune !== undefined) d.tune = String(d.tune || '').slice(0, 30);
   if (d.votes) Object.keys(d.votes).forEach(u => { if (!Array.isArray(d.votes[u])) d.votes[u] = Math.sign(d.votes[u]) || 0; });
   if (d.opts) d.opts.forEach(o => { o.id = String(o.id).replace(/\W/g, ''); });
   return d;
@@ -73,7 +74,7 @@ function comWrite(ref, data, n) { const x = AC.db.batch(); if (data) x.set(ref, 
 /* ---------- Liste des morceaux ---------- */
 function rpFiltered() {
   const q = rpNorm(RP.q), cmp = (a, b) => a.title.localeCompare(b.title, 'fr');
-  return [...RP.songs.values()].filter(s => (RP.tab === 'all' || s.state === RP.tab) && (!RP.tag || (s.tags || []).includes(RP.tag)) && (!q || rpNorm(`${s.title} ${s.artist} ${(s.tags || []).join(' ')}`).includes(q)))
+  return [...RP.songs.values()].filter(s => (RP.tab === 'all' || s.state === RP.tab) && (!RP.tag || (RP.tag.startsWith('tune:') ? tuneOf(s) === RP.tag.slice(5) : (s.tags || []).includes(RP.tag))) && (!q || rpNorm(`${s.title} ${s.artist} ${tuneOf(s)} ${(s.tags || []).join(' ')}`).includes(q)))
     .sort({ title: cmp, artist: (a, b) => (a.artist || '').localeCompare(b.artist || '', 'fr') || cmp(a, b), votes: (a, b) => rpScore(b) - rpScore(a) || cmp(a, b), recent: (a, b) => (b.created || 0) - (a.created || 0) }[RP.sort]);
 }
 const songSub = s => [fmtDur(s.dur), s.key ? esc(keyShort(s.key)) : '', s.bpm ? `${s.bpm} BPM` : ''].filter(Boolean).join(' · ');
@@ -97,17 +98,18 @@ ROUTES.morceaux = { t: 'Morceaux', r: (el, id) => {
     $('#rpQ').value = RP.q; $('#rpSort').value = RP.sort;
   }
   $('#rpTabs').innerHTML = [...STATES, ['all', 'Tous']].map(([k, l]) => `<button role="tab" data-rp-tab="${k}" aria-selected="${RP.tab === k}">${l} <span>${k === 'all' ? RP.songs.size : count(k)}</span></button>`).join('');
-  const tags = rpTags(); if (RP.tag && !tags.includes(RP.tag)) RP.tag = '';
-  $('#rpTag').innerHTML = `<option value="">Étiquettes</option>${tags.map(t => `<option ${t === RP.tag ? 'selected' : ''}>${esc(t)}</option>`).join('')}`;
-  $('#rpTag').classList.toggle('hidden', !tags.length);
+  const tunes = tuneUsed(), tags = rpTags().filter(t => !tunes.includes(tuneKnown(t))); if (RP.tag && !tags.includes(RP.tag) && !(RP.tag.startsWith('tune:') && (!RP.tag[5] || tunes.includes(RP.tag.slice(5))))) RP.tag = '';
+  $('#rpTag').innerHTML = `<option value="">${tunes.length ? 'Filtrer' : 'Étiquettes'}</option>${tags.map(t => `<option ${t === RP.tag ? 'selected' : ''}>${esc(t)}</option>`).join('')}${tunes.length ? `<optgroup label="Accordage">${['', ...tunes].map(t => `<option value="tune:${esc(t)}" ${`tune:${t}` === RP.tag ? 'selected' : ''}>${esc(t || 'Standard')}</option>`).join('')}</optgroup>` : ''}`;
+  $('#rpTag').classList.toggle('hidden', !tags.length && !tunes.length);
   $('#rpSelBtn').textContent = RP.sel ? 'Terminer' : 'Sélectionner'; $('#rpSelBtn').classList.toggle('hidden', !RP.songs.size);
   if (RP.sel) RP.sel.forEach(id => { if (!RP.songs.has(id)) RP.sel.delete(id); });
   $('#rpBulk').innerHTML = RP.sel ? `<div class="v2-bulk"><b>${plural(RP.sel.size, 'morceau')}</b><select class="inp" data-rp-bulk="state" ${RP.sel.size ? '' : 'disabled'} aria-label="Changer l'avancement"><option value="">Passer en…</option>${STATES.map(([k, , l]) => `<option value="${k}">${l}</option>`).join('')}</select>
-    <select class="inp" data-rp-bulk="list" ${RP.sel.size ? '' : 'disabled'} aria-label="Ajouter à une setlist"><option value="">Ajouter à la setlist…</option>${listOptions()}</select></div>` : '';
+    <select class="inp" data-rp-bulk="list" ${RP.sel.size ? '' : 'disabled'} aria-label="Ajouter à une setlist"><option value="">Ajouter à la setlist…</option>${listOptions()}</select>
+    <select class="inp" data-rp-bulk="tune" ${RP.sel.size ? '' : 'disabled'} aria-label="Changer l'accordage">${tuneOptions('', '<option value="">Accordage…</option><option value="__std">Standard</option>')}</select></div>` : '';
   const rows = rpFiltered();
   $('#rpList').innerHTML = rows.map(s => `<li class="v2-row">${RP.sel ? `<input type="checkbox" class="v2-check" data-rp-sel="${s.id}" ${RP.sel.has(s.id) ? 'checked' : ''} aria-label="Sélectionner ${esc(s.title)}">` : ''}
       <button class="v2-main" data-song="${s.id}">${artHTML(s)}<span class="v2-txt"><span class="v2-l1"><b>${esc(s.title)}</b> <span>${esc(s.artist)}</span></span>
-        <span class="v2-l2">${RP.tab === 'all' ? `<span class="v2-st ${s.state}">${stateName(s.state)}</span>` : ''}${(s.tags || []).map(tagHTML).join('')}<span class="mono">${songSub(s)}</span>${s.nc ? `<span class="v2-ico">${ico('message-square')}${s.nc}</span>` : ''}</span></span></button>${voteHTML(s)}</li>`).join('')
+        <span class="v2-l2">${RP.tab === 'all' ? `<span class="v2-st ${s.state}">${stateName(s.state)}</span>` : ''}${tuneHTML(s)}${tuneTags(s).map(tagHTML).join('')}<span class="mono">${songSub(s)}</span>${s.nc ? `<span class="v2-ico">${ico('message-square')}${s.nc}</span>` : ''}</span></span></button>${voteHTML(s)}</li>`).join('')
     || `<li class="v2-empty">${RP.songs.size ? (RP.q || RP.tag ? 'Aucun morceau ne correspond à ce filtre.' : 'Aucun morceau à ce stade.') : `<p>Ton répertoire est vide. Ajoute un premier morceau.</p><div class="v2-acts"><button class="v2-btn main" data-rp="add">Ajouter un morceau</button></div>`}</li>`;
 } };
 const listOptions = () => [...RP.lists.values()].filter(l => !l.locked && !l.archived).sort((a, b) => (b.created || 0) - (a.created || 0)).map(l => `<option value="${l.id}">${esc(l.name)}</option>`).join('') + '<option value="__new">+ Nouvelle setlist</option>';
@@ -158,7 +160,7 @@ function openSongCard(id) {
     <details ${s.dur && s.key ? '' : 'open'}><summary>Informations</summary><form id="sgForm" class="v2-grid">
       <label class="v2-f">Titre<input name="title" class="inp" required maxlength="120" value="${esc(s.title)}"></label><label class="v2-f">Artiste<input name="artist" class="inp" maxlength="120" value="${esc(s.artist)}"></label>
       <label class="v2-f">Durée<input name="dur" class="inp" placeholder="4:30" value="${fmtDur(s.dur)}"></label><label class="v2-f">Tonalité<input name="key" class="inp" maxlength="20" placeholder="Em" value="${esc(s.key)}"></label>
-      <label class="v2-f">Tempo<input name="bpm" class="inp" type="number" min="30" max="300" placeholder="BPM" value="${s.bpm || ''}"></label><label class="v2-f">Étiquettes<input name="tags" class="inp" list="sgTags" placeholder="drop D, rappel" value="${esc((s.tags || []).join(', '))}"></label><datalist id="sgTags">${rpTags().map(t => `<option value="${esc(t)}">`).join('')}</datalist>
+      <label class="v2-f">Tempo<input name="bpm" class="inp" type="number" min="30" max="300" placeholder="BPM" value="${s.bpm || ''}"></label><label class="v2-f">Accordage<select name="tune" class="inp">${tuneOptions(tuneOf(s), '<option value="">Standard</option>', '<option value="__new">Autre…</option>')}</select></label><label class="v2-f full">Étiquettes<input name="tags" class="inp" list="sgTags" placeholder="folk, rappel" value="${esc((s.tags || []).join(', '))}"></label><datalist id="sgTags">${rpTags().map(t => `<option value="${esc(t)}">`).join('')}</datalist>
       <label class="v2-f full">Notes de jeu<textarea name="notes" class="inp" rows="3" maxlength="2000" placeholder="Intro à la basse, solo doublé…">${esc(s.notes)}</textarea></label>
       <p id="sgMsg" class="v2-err hidden full" role="alert"></p><button class="v2-btn main">Enregistrer</button><button type="button" class="v2-btn" data-sg="lookup">Trouver pochette et durée</button></form></details>
     ${comHTML(id)}<button class="v2-link danger" data-sg="del">Supprimer du répertoire</button>`, s.title, renderSongLive);
@@ -174,8 +176,9 @@ function songSave(f) {
   const v = n => f.elements[n].value.trim(), dur = parseDur(v('dur')), msg = $('#sgMsg');
   if (dur === null) { msg.textContent = 'Écris la durée en minutes et secondes, par exemple 4:30.'; msg.classList.remove('hidden'); f.elements.dur.focus(); return; }
   msg.classList.add('hidden');
+  // une étiquette d'accordage qu'on vient d'ajouter remplit le champ Accordage resté sur Standard
   const tags = [...new Set(v('tags').split(',').map(t => t.trim().slice(0, 30)).filter(Boolean))].slice(0, 12);
-  rpSongs().doc(RP.open).update({ title: v('title'), artist: v('artist'), dur, key: v('key'), bpm: +v('bpm') || 0, tags, notes: v('notes') }).catch(rpFail);
+  rpSongs().doc(RP.open).update({ title: v('title'), artist: v('artist'), dur, key: v('key'), bpm: +v('bpm') || 0, tune: v('tune') === '__new' ? '' : tuneKnown(v('tune')) || v('tune') || tags.filter(t => !(RP.songs.get(RP.open).tags || []).includes(t)).map(tuneKnown).find(Boolean) || '', tags, notes: v('notes') }).catch(rpFail);
   toast('Morceau enregistré');
 }
 async function songLookup(btn) {
@@ -229,24 +232,25 @@ ROUTES.setlists = { t: 'Setlists', r: (el, id) => {
 } };
 function renderEditor(el, l) {
   const ro = l.locked || l.archived, miss = l.sets.flatMap(x => x.items).filter(i => !(RP.songs.get(i) || {}).dur).length; let n = 0;
+  const songs = tuneSongs(l), flow = tuneFlow(songs), chg = tuneCount(songs);
   const act = (k, i, t) => `<button class="v2-btn" data-ed2="${k}">${ico(i)}<span>${t}</span></button>`;
   el.innerHTML = `<div class="v2-crumb"><a class="v2-link back" href="#setlists">${ico('chevron-left')}Setlists</a></div>
     <div class="v2-head">${ro ? `<h2>${esc(l.name)}</h2>` : `<input id="edName" class="v2-name" value="${esc(l.name)}" maxlength="80" aria-label="Nom de la setlist">`}
       <button class="v2-btn main" data-ed2="stage" ${listCount(l) ? '' : 'disabled'}>${ico('presentation')}Scène</button></div>
-    <p class="v2-sum mono">${plural(listCount(l), 'titre')}${listDur(l) ? ` · ${fmtDur(listDur(l))}` : ''}${miss && listDur(l) ? ` · durée inconnue pour ${miss}` : ''}</p>
+    <p class="v2-sum mono">${plural(listCount(l), 'titre')}${listDur(l) ? ` · ${fmtDur(listDur(l))}` : ''}${miss && listDur(l) ? ` · durée inconnue pour ${miss}` : ''}${chg ? ` · ${plural(chg, 'changement')} d'accordage` : ''}</p>
     <div class="v2-acts">${act('print', 'printer', 'Imprimer')}${l.archived ? '' : act('lock', l.locked ? 'lock-open' : 'lock', l.locked ? 'Déverrouiller' : 'Verrouiller')}${act('clone', 'copy', 'Dupliquer')}${act('share', 'share-2', 'Partager')}${act('com', 'message-square', `Commentaires${l.nc ? ` (${l.nc})` : ''}`)}${act('arch', 'archive', l.archived ? 'Désarchiver' : 'Archiver')}</div>
     <div class="v2-sets">${l.sets.map((x, si) => `<section class="v2-set"><header>${ro ? `<h3>${esc(x.name)}</h3>` : `<input class="v2-name" data-set-name="${si}" value="${esc(x.name)}" maxlength="40" aria-label="Nom du set">`}<span class="mono">${plural(x.items.length, 'titre')}${setDur(x) ? ` · ${fmtDur(setDur(x))}` : ''}</span>${!ro && l.sets.length > 1 ? `<button class="v2-btn sq" data-set-del="${si}" aria-label="Supprimer ce set">${ico('trash-2')}</button>` : ''}</header>
-      <ol class="v2-drop" data-set="${si}">${x.items.map(id => { const s = RP.songs.get(id) || { title: 'Morceau supprimé', artist: '' }; n++; return `<li class="v2-row" data-item="${id}">${ro ? '' : `<button class="v2-grip" data-grip aria-label="Déplacer ${esc(s.title)} (flèches haut et bas)">${ico('grip-vertical')}</button>`}<span class="v2-n mono">${n}</span>
-        <button class="v2-main" data-song="${id}"><span class="v2-txt"><span class="v2-l1"><b>${esc(s.title)}</b> <span>${esc(s.artist)}</span></span><span class="v2-l2">${(s.tags || []).map(tagHTML).join('')}<span class="mono">${songSub(s)}</span></span></span></button>
+      <ol class="v2-drop" data-set="${si}">${x.items.map((id, i) => { const s = RP.songs.get(id) || { title: 'Morceau supprimé', artist: '' }, c = flow[si][i]; n++; return `<li class="v2-row${c === undefined ? '' : ' chg'}" data-item="${id}">${c === undefined ? '' : `<span class="v2-chg">${ico(c ? 'guitar' : 'undo-2')}${esc(tuneText(c))}</span>`}${ro ? '' : `<button class="v2-grip" data-grip aria-label="Déplacer ${esc(s.title)} (flèches haut et bas)">${ico('grip-vertical')}</button>`}<span class="v2-n mono">${n}</span>
+        <button class="v2-main" data-song="${id}"><span class="v2-txt"><span class="v2-l1"><b>${esc(s.title)}</b> <span>${esc(s.artist)}</span></span><span class="v2-l2">${tuneHTML(s)}${tuneTags(s).map(tagHTML).join('')}<span class="mono">${songSub(s)}</span></span></span></button>
         ${ro ? '' : `<button class="v2-btn sq ghost" data-item-del="${id}" aria-label="Retirer ${esc(s.title)}">${ico('x')}</button>`}</li>`; }).join('')}</ol>
-      ${ro ? '' : `<div class="v2-addsong"><input class="inp" data-set-q="${si}" type="search" placeholder="Ajouter un morceau à ce set" aria-label="Ajouter un morceau à ${esc(x.name)}"><ul class="v2-hits" data-set-hits="${si}"></ul></div>`}</section>`).join('')}</div>
+      ${ro ? '' : `${tuneButton(l, si)}<div class="v2-addsong"><input class="inp" data-set-q="${si}" type="search" placeholder="Ajouter un morceau à ce set" aria-label="Ajouter un morceau à ${esc(x.name)}"><ul class="v2-hits" data-set-hits="${si}"></ul></div>`}</section>`).join('')}</div>
     ${ro ? '' : `<button class="v2-btn wide dashed" data-ed2="set">${ico('plus')}Ajouter un set</button>`}
     <button class="v2-link danger" data-ed2="del">Supprimer la setlist</button>`;
 }
 function setHits(inp) {
   const l = RP.lists.get(RP.list), si = +inp.dataset.setQ, q = rpNorm(inp.value), have = new Set(l.sets.flatMap(x => x.items)), rank = { approved: 0, working: 1, backlog: 2 };
-  const hits = [...RP.songs.values()].filter(s => s.state !== 'rejected' && !have.has(s.id) && (!q || rpNorm(`${s.title} ${s.artist} ${(s.tags || []).join(' ')}`).includes(q))).sort((a, b) => rank[a.state] - rank[b.state] || a.title.localeCompare(b.title, 'fr')).slice(0, 8);
-  $(`[data-set-hits="${si}"]`).innerHTML = hits.map(s => `<li><button type="button" data-set-add="${si}:${s.id}"><span class="v2-txt"><b>${esc(s.title)}</b><span>${esc(s.artist)}${s.state === 'approved' ? '' : ` · ${STATES.find(x => x[0] === s.state)[2].toLowerCase()}`}</span></span>${ico('plus')}</button></li>`).join('') || `<li class="dim">${RP.songs.size ? 'Aucun autre morceau trouvé dans le répertoire.' : 'Ton répertoire est vide.'}</li>`; icons();
+  const hits = [...RP.songs.values()].filter(s => s.state !== 'rejected' && !have.has(s.id) && (!q || rpNorm(`${s.title} ${s.artist} ${tuneOf(s)} ${(s.tags || []).join(' ')}`).includes(q))).sort((a, b) => rank[a.state] - rank[b.state] || a.title.localeCompare(b.title, 'fr')).slice(0, 8);
+  $(`[data-set-hits="${si}"]`).innerHTML = hits.map(s => `<li><button type="button" data-set-add="${si}:${s.id}"><span class="v2-txt"><b>${esc(s.title)}</b><span>${esc(s.artist)}${tuneOf(s) ? ` · ${esc(tuneOf(s))}` : ''}${s.state === 'approved' ? '' : ` · ${STATES.find(x => x[0] === s.state)[2].toLowerCase()}`}</span></span>${ico('plus')}</button></li>`).join('') || `<li class="dim">${RP.songs.size ? 'Aucun autre morceau trouvé dans le répertoire.' : 'Ton répertoire est vide.'}</li>`; icons();
 }
 /* Set et rang d'une ligne : l'identifiant ne suffit pas, un morceau peut figurer deux fois */
 const itemAt = n => { const li = n.closest('li'), ol = li.parentElement; return { si: +ol.dataset.set, i: [...ol.children].indexOf(li) }; };
@@ -283,7 +287,7 @@ function bindDrag(el) {
 }
 const stageList = id => openStage(RP.lists.get(id).sets.flatMap(x => x.items).map(i => RP.songs.get(i)).filter(Boolean));
 async function shareList(l) {
-  let n = 0; const text = `${l.name}\n${l.sets.map(x => `${l.sets.length > 1 ? `\n${x.name}${setDur(x) ? ` (${fmtDur(setDur(x))})` : ''}\n` : ''}${x.items.map(i => RP.songs.get(i)).filter(Boolean).map(s => `${++n}. ${s.title} – ${s.artist}${s.key ? ` (${keyShort(s.key)})` : ''}`).join('\n')}`).join('\n')}`;
+  let n = 0; const text = `${l.name}\n${l.sets.map(x => `${l.sets.length > 1 ? `\n${x.name}${setDur(x) ? ` (${fmtDur(setDur(x))})` : ''}\n` : ''}${x.items.map(i => RP.songs.get(i)).filter(Boolean).map(s => `${++n}. ${s.title} – ${s.artist}${[s.key ? keyShort(s.key) : '', tuneOf(s)].filter(Boolean).map((x, i, a) => (i ? '' : ` (${a.join(', ')})`)).join('')}`).join('\n')}`).join('\n')}`;
   try { if (navigator.share) { await navigator.share({ title: l.name, text }); return; } } catch (e) { if (e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(text); toast('Setlist copiée : colle-la dans un message'); } catch (e) { toast('Copie impossible sur ce navigateur'); }
 }
@@ -293,11 +297,11 @@ const AUTO_SORT = [['title', 'Titre'], ['artist', 'Artiste'], ['votes', 'Votes']
 const playedAt = v => new Set(all('events').filter(e => e.venue === v && RP.lists.has(e.setlist)).flatMap(e => RP.lists.get(e.setlist).sets.flatMap(x => x.items)));
 function autoSongs(a) {
   const cmp = (x, y) => x.title.localeCompare(y.title, 'fr'), no = a.venue ? playedAt(a.venue) : new Set(), h = s => [...(s.id + (a.seed || ''))].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7);
-  const l = all('songs').filter(s => (!a.state || s.state === a.state) && (!a.tag || (s.tags || []).includes(a.tag)) && (!a.noTag || !(s.tags || []).includes(a.noTag)) && (!a.artist || rpNorm(s.artist).includes(rpNorm(a.artist))) && (!a.days || s.created > Date.now() - a.days * 864e5) && !no.has(s.id))
+  const l = all('songs').filter(s => (!a.state || s.state === a.state) && (!a.tag || (s.tags || []).includes(a.tag)) && (!a.noTag || !(s.tags || []).includes(a.noTag)) && (!a.tune || tuneOf(s) === (a.tune === '__std' ? '' : a.tune)) && (!a.artist || rpNorm(s.artist).includes(rpNorm(a.artist))) && (!a.days || s.created > Date.now() - a.days * 864e5) && !no.has(s.id))
     .sort({ title: cmp, artist: (x, y) => x.artist.localeCompare(y.artist, 'fr') || cmp(x, y), votes: (x, y) => rpScore(y) - rpScore(x) || cmp(x, y), recent: (x, y) => y.created - x.created, random: (x, y) => h(x) - h(y) }[a.sort || 'title']);
   return a.max ? l.slice(0, a.max) : l;
 }
-const autoText = a => [a.state ? stateName(a.state) : 'Tous les morceaux', a.tag ? `avec « ${a.tag} »` : '', a.noTag ? `sans « ${a.noTag} »` : '', a.artist ? `artiste « ${a.artist} »` : '', a.days ? `ajoutés depuis ${a.days} jours` : '', a.venue && RP.c.venues.has(a.venue) ? `jamais joués à ${RP.c.venues.get(a.venue).name}` : '', a.max ? `${a.max} au maximum` : '', a.sort === 'random' ? 'au hasard' : ''].filter(Boolean).join(', ');
+const autoText = a => [a.state ? stateName(a.state) : 'Tous les morceaux', a.tag ? `avec « ${a.tag} »` : '', a.noTag ? `sans « ${a.noTag} »` : '', a.tune ? `accordage ${a.tune === '__std' ? 'standard' : a.tune}` : '', a.artist ? `artiste « ${a.artist} »` : '', a.days ? `ajoutés depuis ${a.days} jours` : '', a.venue && RP.c.venues.has(a.venue) ? `jamais joués à ${RP.c.venues.get(a.venue).name}` : '', a.max ? `${a.max} au maximum` : '', a.sort === 'random' ? 'au hasard' : ''].filter(Boolean).join(', ');
 ROUTES.auto = { t: 'Setlists auto', r: (el, id) => {
   if (!RP.ready) { el.innerHTML = rpWait(); return; }
   const a = id && RP.c.autos.get(id);
@@ -307,7 +311,7 @@ ROUTES.auto = { t: 'Setlists auto', r: (el, id) => {
   el.innerHTML = `<div class="v2-crumb"><a class="v2-link back" href="#auto">${ico('chevron-left')}Setlists auto</a></div><div class="v2-head"><h2>${esc(a.name)}</h2><button class="v2-btn main" data-au="make" ${s.length ? '' : 'disabled'}>Créer une setlist</button></div>
     <p class="v2-sum">${esc(autoText(a))} · ${plural(s.length, 'titre')}${d ? ` · ${fmtDur(d)}` : ''}</p>
     <div class="v2-acts"><button class="v2-btn" data-au="edit">${ico('sliders-horizontal')}Critères</button>${a.sort === 'random' ? `<button class="v2-btn" data-au="mix">${ico('shuffle')}Remélanger</button>` : ''}<button class="v2-btn" data-au="print" ${s.length ? '' : 'disabled'}>${ico('printer')}Imprimer</button><button class="v2-btn" data-au="stage" ${s.length ? '' : 'disabled'}>${ico('presentation')}Scène</button></div>
-    ${s.length ? `<ol class="v2-rows">${s.map((x, i) => `<li class="v2-row"><span class="v2-n mono">${i + 1}</span><button class="v2-main" data-song="${x.id}">${artHTML(x)}<span class="v2-txt"><span class="v2-l1"><b>${esc(x.title)}</b> <span>${esc(x.artist)}</span></span><span class="v2-l2">${(x.tags || []).map(tagHTML).join('')}<span class="mono">${songSub(x)}</span></span></span></button></li>`).join('')}</ol>` : emptyHTML('Aucun morceau ne correspond à ces critères.')}`;
+    ${s.length ? `<ol class="v2-rows">${s.map((x, i) => `<li class="v2-row"><span class="v2-n mono">${i + 1}</span><button class="v2-main" data-song="${x.id}">${artHTML(x)}<span class="v2-txt"><span class="v2-l1"><b>${esc(x.title)}</b> <span>${esc(x.artist)}</span></span><span class="v2-l2">${tuneHTML(x)}${tuneTags(x).map(tagHTML).join('')}<span class="mono">${songSub(x)}</span></span></span></button></li>`).join('')}</ol>` : emptyHTML('Aucun morceau ne correspond à ces critères.')}`;
 } };
 function openAuto(id) {
   const a = RP.c.autos.get(id) || { name: '', state: 'approved', sort: 'title' }, o = (l, cur, first) => `<option value="">${first}</option>${l.map(([k, t]) => `<option value="${esc(k)}" ${k === cur ? 'selected' : ''}>${esc(t)}</option>`).join('')}`, tags = rpTags().map(t => [t, t]);
@@ -315,12 +319,12 @@ function openAuto(id) {
     ${field('Avancement', `<select name="state" class="inp">${o(STATES.map(x => [x[0], x[1]]), a.state, 'Tous')}</select>`)}${field('Artiste contient', `<input name="artist" class="inp" value="${esc(a.artist || '')}">`)}
     ${field('Avec l\'étiquette', `<select name="tag" class="inp">${o(tags, a.tag, 'Peu importe')}</select>`)}${field('Sans l\'étiquette', `<select name="noTag" class="inp">${o(tags, a.noTag, 'Peu importe')}</select>`)}
     ${field('Jamais joués à', `<select name="venue" class="inp">${o(all('venues').map(v => [v.id, v.name]), a.venue, 'Peu importe')}</select>`)}${field('Ajoutés depuis (jours)', `<input name="days" type="number" min="1" class="inp" value="${a.days || ''}">`)}
-    ${field('Tri', `<select name="sort" class="inp">${AUTO_SORT.map(([k, t]) => `<option value="${k}" ${k === a.sort ? 'selected' : ''}>${t}</option>`).join('')}</select>`)}${field('Nombre maximum', `<input name="max" type="number" min="1" class="inp" value="${a.max || ''}">`)}
+    ${field('Accordage', `<select name="tune" class="inp">${tuneOptions(a.tune || '', `<option value="">Peu importe</option><option value="__std" ${a.tune === '__std' ? 'selected' : ''}>Standard</option>`)}</select>`, 'full')}${field('Tri', `<select name="sort" class="inp">${AUTO_SORT.map(([k, t]) => `<option value="${k}" ${k === a.sort ? 'selected' : ''}>${t}</option>`).join('')}</select>`)}${field('Nombre maximum', `<input name="max" type="number" min="1" class="inp" value="${a.max || ''}">`)}
     <button class="v2-btn main full">Enregistrer</button></form>${id ? '<button class="v2-link danger" data-au="del">Supprimer cette setlist auto</button>' : ''}`, 'Setlist auto');
 }
 const FORMS = {}; // formulaires des fenêtres : nom → fonction(formulaire, identifiant)
 FORMS.auto = (f, id) => {
-  const d = Object.fromEntries(['name', 'state', 'artist', 'tag', 'noTag', 'venue', 'sort'].map(k => [k, val(f, k)])); d.days = +val(f, 'days') || 0; d.max = +val(f, 'max') || 0;
+  const d = Object.fromEntries(['name', 'state', 'artist', 'tag', 'noTag', 'tune', 'venue', 'sort'].map(k => [k, val(f, k)])); d.days = +val(f, 'days') || 0; d.max = +val(f, 'max') || 0;
   if (id) updDoc('autos', id, d); else { id = addDoc('autos', d); RP.c.autos.set(id, { id, ...d, created: Date.now() }); } v2Close(); go('auto/' + id);
 };
 
@@ -350,6 +354,7 @@ function bindRepertoire() {
     else if (t.id === 'rpSort') { RP.sort = t.value; render(); }
     else if (d.rpSel) { t.checked ? RP.sel.add(d.rpSel) : RP.sel.delete(d.rpSel); render(); const n = $(`[data-rp-sel="${d.rpSel}"]`); if (n) n.focus(); }
     else if (d.rpBulk === 'list' && t.value) { const ids = rpFiltered().map(s => s.id).filter(i => RP.sel.has(i)); addToList(t.value, ids); RP.sel = null; rpRender(); }
+    else if (d.rpBulk === 'tune' && t.value) { const b = AC.db.batch(), v = t.value === '__std' ? '' : t.value; RP.sel.forEach(i => b.update(rpSongs().doc(i), { tune: v })); b.commit().catch(rpFail); toast(`Accordage enregistré : ${v || 'standard'}`); RP.sel = null; render(); }
     else if (d.rpBulk === 'state' && t.value) { const b = AC.db.batch(); RP.sel.forEach(i => b.update(rpSongs().doc(i), { state: t.value })); b.commit().catch(rpFail); RP.sel = null; render(); }
   });
   dlg.addEventListener('close', () => { if (!dlg.open) { dlgClosed(); render(); } }); // rouverte aussitôt : on garde la nouvelle fenêtre
@@ -363,7 +368,9 @@ function bindRepertoire() {
     else if (d.sg === 'del') armConfirm(b, 'Confirmer la suppression ?', () => songDelete(id));
   });
   dlg.addEventListener('input', e => { if (e.target.id === 'adTitle' || e.target.id === 'adArtist') addLookup(); });
-  dlg.addEventListener('change', e => { if (e.target.matches('[data-sg-list]') && e.target.value) { addToList(e.target.value, [RP.open]); e.target.value = ''; } });
+  dlg.addEventListener('change', e => {
+    if (e.target.name === 'tune' && e.target.value === '__new') { const n = document.createElement('input'); Object.assign(n, { name: 'tune', className: 'inp', maxLength: 30, placeholder: 'Drop B' }); e.target.replaceWith(n); n.focus(); return; }
+    if (e.target.matches('[data-sg-list]') && e.target.value) { addToList(e.target.value, [RP.open]); e.target.value = ''; } });
   dlg.addEventListener('submit', e => {
     e.preventDefault(); const f = e.target;
     if (f.id === 'addForm') addSubmit(); else if (f.id === 'sgForm') songSave(f);
@@ -379,6 +386,8 @@ function bindRepertoire() {
     else if (d.setAdd) { const i = d.setAdd.indexOf(':'), si = +d.setAdd.slice(0, i), id = d.setAdd.slice(i + 1); saveSets(l.id, l.sets.map((x, k) => (k === si ? { ...x, items: [...x.items, id] } : x))); b.blur(); renderSetlist(); const q = $(`[data-set-q="${si}"]`); q.focus({ preventScroll: true }); }
     else if (d.itemDel) { const { si, i } = itemAt(b); saveSets(l.id, l.sets.map((x, k) => (k === si ? { ...x, items: x.items.filter((y, n) => n !== i || y !== d.itemDel) } : x))); renderSetlist(); }
     else if (d.setDel) { const x = l.sets[+d.setDel], go = () => { saveSets(l.id, l.sets.filter(y => y !== x)); renderSetlist(); }; x.items.length ? armConfirm(b, 'Sûr ?', go) : go(); }
+    else if (d.tuneGroup) { const x = l.sets[+d.tuneGroup]; tuneMove(l, +d.tuneGroup, tuneGather(x.items), true); toast('Accordages regroupés'); }
+    else if (d.tuneBack) tuneMove(l, +d.tuneBack, RP.undo.was, false);
     else if (d.ed2 === 'stage') stageList(l.id);
     else if (d.ed2 === 'print') go('imprimer/' + l.id);
     else if (d.ed2 === 'share') shareList(l);

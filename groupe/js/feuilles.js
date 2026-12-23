@@ -5,14 +5,14 @@
 
 /* ---------- Réglages, gardés sur l'appareil ---------- */
 const PR_DEF = {
-  scene: { num: true, art: false, dur: false, key: true, bpm: false, tags: true, notes: false, up: true, short: true, head: true, land: false, cols: 0, marg: 10 },
-  regie: { num: true, art: true, dur: true, key: true, bpm: true, tags: true, notes: true, up: false, short: false, head: true, land: false, cols: 0, marg: 10 }
+  scene: { num: true, art: false, dur: false, key: true, bpm: false, tune: true, tags: true, notes: false, up: true, short: true, head: true, land: false, cols: 0, marg: 10 },
+  regie: { num: true, art: true, dur: true, key: true, bpm: true, tune: true, tags: true, notes: true, up: false, short: false, head: true, land: false, cols: 0, marg: 10 }
 };
 const PR = (() => { let s = {}; try { s = JSON.parse(store.get('qg_print', '{}')) || {}; } catch (e) {} return { mode: s.mode === 'regie' ? 'regie' : 'scene', scene: { ...PR_DEF.scene, ...s.scene }, regie: { ...PR_DEF.regie, ...s.regie }, l: s.l || {}, doc: null }; })();
 const prSave = () => store.set('qg_print', JSON.stringify({ mode: PR.mode, scene: PR.scene, regie: PR.regie, l: PR.l }));
 /* Propre à chaque setlist : découpage en pages, taille du texte par format, date ou lieu */
 const prOwn = id => PR.l[id] || (PR.l[id] = {});
-const PR_CHK = [['num', 'Numéros'], ['tags', 'Étiquettes'], ['key', 'Tonalité'], ['bpm', 'Tempo'], ['dur', 'Durées'], ['art', 'Artistes'], ['notes', 'Notes de jeu'], ['up', 'Majuscules'], ['short', 'Titres raccourcis'], ['head', 'En-tête']];
+const PR_CHK = [['num', 'Numéros'], ['tune', 'Accordages'], ['tags', 'Étiquettes'], ['key', 'Tonalité'], ['bpm', 'Tempo'], ['dur', 'Durées'], ['art', 'Artistes'], ['notes', 'Notes de jeu'], ['up', 'Majuscules'], ['short', 'Titres raccourcis'], ['head', 'En-tête']];
 const PT = 72 / 25.4; // points par millimètre
 
 /* ---------- Polices : chargées une fois, mesurées à 100 px ---------- */
@@ -44,9 +44,10 @@ function prSets(src, o) {
   const U = s => (o.up ? s.toLocaleUpperCase('fr') : s), cuts = new Map(); let n = 0;
   if (o.short) src.sets.forEach(x => x.songs.forEach(s => { const c = prCut(s.title); cuts.set(c, (cuts.get(c) || new Set()).add(s.title)); }));
   const title = s => { const c = prCut(s.title); return o.short && cuts.get(c).size === 1 ? c : s.title; }; // deux versions d'un même titre : on garde ce qui les distingue
-  return src.sets.map(x => ({
+  const flow = tuneFlow(src.sets.map(x => x.songs)), U1 = t => U(tuneText(t));
+  return src.sets.map((x, si) => ({
     name: x.name, dur: x.songs.reduce((t, s) => t + (s.dur || 0), 0),
-    rows: x.songs.map(s => ({ n: String(++n), t: U(title(s)), art: o.art ? s.artist || '' : '', dur: o.dur ? fmtDur(s.dur) : '', key: o.key ? keyShort(s.key) : '', bpm: o.bpm && s.bpm ? `${s.bpm} bpm` : '', tags: o.tags ? (s.tags || []).map(U) : [], notes: o.notes ? (s.notes || '').trim() : '' }))
+    rows: x.songs.map((s, i) => ({ tune: o.tune && tuneOf(s) ? U1(tuneOf(s)) : '', chg: o.tune && flow[si][i] !== undefined ? U1(flow[si][i]) : '', n: String(++n), t: U(title(s)), art: o.art ? s.artist || '' : '', dur: o.dur ? fmtDur(s.dur) : '', key: o.key ? keyShort(s.key) : '', bpm: o.bpm && s.bpm ? `${s.bpm} bpm` : '', tags: o.tags ? (o.tune ? tuneTags(s) : s.tags || []).map(U) : [], notes: o.notes ? (s.notes || '').trim() : '' }))
   }));
 }
 
@@ -63,6 +64,7 @@ function prWrap(f, t, max) { // lignes d'un texte de taille 1 dans une largeur d
   });
   return out;
 }
+const PR_CHG = .78; // hauteur du bandeau « Accordage », pour des titres de taille 1
 const prTagW = t => prWidth('b', t) * .42 + .36;
 /* Une façon de composer les lignes : inline = artiste sur la ligne du titre ; band = bandeau avec le nom de chaque set ; wrap = un titre trop long passe à la ligne */
 function prFlow(sets, o, W, { keep, inline, band, wrap }) {
@@ -77,21 +79,21 @@ function prFlow(sets, o, W, { keep, inline, band, wrap }) {
     return { f: 'c', k, w, ls, art: false, tagsUnder: tw > 0 && w + tw > all };
   };
   const build = S => sets.map(x => {
-    const it = x.rows.map(r => {
+    const it = x.rows.flatMap(r => {
       const l = line(r, S), notes = r.notes ? prWrap('m', r.notes, Math.max(4, (W / S - left) / .42)) : [], under = r.art && !l.art ? [r.art] : [];
-      return { r, ...l, notes, under, h: S * (lh * l.ls.length + (l.tagsUnder ? .8 : 0) + under.length * .5 + notes.length * .5 + (under.length || notes.length ? .14 : 0)) };
+      return [...(r.chg ? [{ chg: r.chg, h: S * PR_CHG }] : []), { r, ...l, notes, under, h: S * (lh * l.ls.length + (l.tagsUnder ? .8 : 0) + under.length * .5 + notes.length * .5 + (under.length || notes.length ? .14 : 0)) }];
     });
     if (band && x.name) it.unshift({ head: x, h: S * 1.06, gap: S * .3 });
     return it;
   });
-  const pack = (blocks, h) => {
+  const pack = (blocks, h, S) => {
     const cols = [[]]; let y = 0; const next = () => { cols.push([]); y = 0; };
     blocks.forEach(it => {
       const all = it.reduce((s, b) => s + b.h + (b.gap || 0), 0);
       if (keep && y && y + all > h && all <= h) next();
       it.forEach((b, i) => {
-        const need = b.h + (b.gap && y ? b.gap : 0) + (b.head ? it.slice(i + 1, i + 3).reduce((s, z) => s + z.h, 0) : 0); // un bandeau ne reste pas seul en bas
-        if (y && y + need > h + .01) next();
+        const need = b.h + (b.gap && y ? b.gap : 0) + (b.head || b.chg ? it.slice(i + 1, i + (b.head ? 3 : 2)).reduce((s, z) => s + z.h, 0) : 0); // un bandeau ne reste pas seul en bas
+        if (y && y + need > h + .01) { next(); if (b.r && b.r.tune) { cols[cols.length - 1].push({ chg: b.r.tune + (o.up ? ' (SUITE)' : ' (suite)'), h: S * PR_CHG, y: 0 }); y = S * PR_CHG; } } // l'accordage en cours est rappelé en haut
         const g = b.gap && y ? b.gap : 0; cols[cols.length - 1].push({ ...b, y: y + g }); y += g + b.h;
       });
     });
@@ -104,12 +106,12 @@ function prFit(sets, o, W, H, ncol, max, S0, how) {
   const cw = (W - (ncol - 1) * 8) / ncol, fl = prFlow(sets, o, cw, how), want = max * ncol;
   let S = S0, cols;
   if (!S) {
-    const ok = s => fl.fits(s) && fl.pack(fl.build(s), H).length <= want;
+    const ok = s => fl.fits(s) && fl.pack(fl.build(s), H, s).length <= want;
     let a = 2.8, b = 25; for (let i = 0; i < 14; i++) { const m = (a + b) / 2; if (ok(m)) a = m; else b = m; } S = a;
   }
-  const bl = fl.build(S); cols = fl.pack(bl, H);
+  const bl = fl.build(S); cols = fl.pack(bl, H, S);
   if (cols.length > 1 && cols.length % ncol === 0) { // colonnes de hauteurs voisines
-    let a = H * .3, b = H; for (let i = 0; i < 10; i++) { const m = (a + b) / 2; if (fl.pack(bl, m).length <= cols.length) b = m; else a = m; } cols = fl.pack(bl, b);
+    let a = H * .3, b = H; for (let i = 0; i < 10; i++) { const m = (a + b) / 2; if (fl.pack(bl, m, S).length <= cols.length) b = m; else a = m; } cols = fl.pack(bl, b, S);
   }
   const pages = []; for (let i = 0; i < cols.length; i += ncol) pages.push(cols.slice(i, i + ncol));
   return { S, pages, cw, ncol, fl, how };
@@ -134,9 +136,10 @@ function prDrawPage(pg, f, o, x0, y0, H) {
           const h = S * .86, d = o.dur && b.head.dur ? fmtDur(b.head.dur) : '', dw = d ? prWidth('m', d) * S * .5 + S * .3 : 0, n = b.head.name.toLocaleUpperCase('fr'), k = Math.min(1, (cw - S * .5 - dw) / (prWidth('b', n) * S * .58));
           R(x, y, cw, h); T(x + S * .25, y + h / 2 + S * .58 * k * .35, S * .58 * k, 'b', n, 'l', 255); if (d) T(xr - S * .25, y + h / 2 + S * .175, S * .5, 'm', d, 'r', 255); return;
         }
+        if (b.chg) { const h = S * .62, k = Math.min(1, (cw - fl.left * S - S * .3) / (prWidth('b', b.chg) * S * .44)); R(x, y + S * .08, cw, h, 214); T(x + Math.max(fl.left, .25) * S, y + S * .08 + h / 2 + S * .44 * k * .35, S * .44 * k, 'b', b.chg); return; }
         add += g; const top = y + g / 2, lh = o.up ? 1.08 : 1.16, mid = top + S * lh / 2, at = z => mid + S * z * .35, base = at(1), r = b.r; // tout est centré sur la hauteur des capitales
         let cx = x + fl.left * S;
-        if (o.num) T(x + fl.cw.num * S, at(.52), S * .52, 'm', r.n, 'r', 70);
+        if (o.num) { if (r.tune) R(x - S * .1, mid - S * .3, (fl.cw.num + .2) * S, S * .6, 0, S * .1); T(x + fl.cw.num * S, at(.52), S * .52, r.tune ? 'b' : 'm', r.n, 'r', r.tune ? 255 : 70); } // numéro en noir : pas l'accordage standard
         b.ls.forEach((t, j) => T(cx, at(b.k) + j * S * lh, S * b.k, b.f, t)); let my = mid + (b.ls.length - 1) * S * lh, ny = my + S * lh / 2; cx += b.w * S;
         if (b.art) { T(cx + S * .3, base, S * .5, 'm', r.art, 'l', 70); cx += S * (.3 + prWidth('m', r.art) * .5); }
         if (b.tagsUnder) { cx = x + fl.left * S - S * .16; my = ny + S * .32; ny += S * .8; } else if (r.tags.length) cx += S * .1;
