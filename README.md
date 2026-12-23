@@ -32,7 +32,7 @@ En ligne sur https://naaxel.github.io/qg/ (copie de `groupe/` dans le dépôt Na
 
 - `js/base.js` : outils communs, navigation par adresse (`#morceaux`, `#evenements/…`) · `js/comptes.js` : connexion et membres · `js/repertoire.js` : morceaux et setlists · `js/vie.js` : accueil, agenda, cagnotte, discussions, sondages · `js/scene.js` : mode scène · `js/admin.js` : liste des groupes et console d'administration (`#admin`, compte du créateur seulement)
 - Données : sous-collections de `bands/{id}`, décrites en tête de `repertoire.js` et `vie.js` ; `people` (fiche de chaque compte) et `blocked` (comptes bloqués) pour la console. Accès contrôlé par `firestore.rules`, à publier dans la console Firebase après chaque changement.
-- `sw.js` : augmenter `CACHE` quand la liste des fichiers change.
+- `sw.js` : la mise en ligne ajoute une empreinte du contenu au nom du cache et aux adresses des scripts, pour qu'une mise à jour arrive d'un bloc.
 
 ## Crédits sons
 - Batterie : Virtuosity Drums © Versilian Studios, licence CC0 (domaine public).
