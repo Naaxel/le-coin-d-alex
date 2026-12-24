@@ -16,5 +16,5 @@ page google; photo 2-google; page fermer; sleep 3; photo 3-retour; page etat
 adb shell input keyevent HOME; adb shell am start -W -a android.intent.action.VIEW -d 'https://naaxel.github.io/qg/#rejoindre=essai123' | grep -E 'Status|Activity'; sleep 6; page invitation; photo 4-invitation
 adb shell cmd connectivity airplane-mode enable; sleep 3; adb shell am force-stop $APP; adb shell am force-stop com.android.chrome; sleep 2
 adb shell am start -W -n $L | grep -E 'Status|Activity'; sleep 14; photo 5-hors-ligne; page etat
-adb logcat -d | grep -iE 'digital.?asset|OriginVerif|TWAProvider|AndroidRuntime' | tail -20
+echo '--- plantages'; adb logcat -b crash -d | head -60
 exit 0

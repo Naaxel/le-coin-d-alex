@@ -7,10 +7,18 @@
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
+        android:manageSpaceActivity="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity"
         android:theme="@style/Lanceur">
 
         <!-- Le site confirme de son côté dans https://naaxel.github.io/.well-known/assetlinks.json : sans ça, la barre d'adresse s'affiche -->
         <meta-data android:name="asset_statements" android:resource="@string/asset_statements" />
+
+        <!-- Réglages du site (notifications, stockage). À garder : sans elle, la version 2.8.0 de la bibliothèque plante à l'ouverture -->
+        <activity
+            android:name="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity"
+            android:exported="false">
+            <meta-data android:name="android.support.customtabs.trusted.MANAGE_SPACE_URL" android:value="https://naaxel.github.io/qg/" />
+        </activity>
 
         <activity
             android:name="com.google.androidbrowserhelper.trusted.LauncherActivity"
