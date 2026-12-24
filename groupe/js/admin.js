@@ -13,7 +13,7 @@ ROUTES.groupes = { t: 'Mes groupes', r: el => {
       <span class="v2-faces">${b.members.slice(0, 7).map(u => { const i = (b.info || {})[u] || {}; return faceHTML(i.n, i.p); }).join('')}${b.members.length > 7 ? `<span class="v2-face">+${b.members.length - 7}</span>` : ''}</span></button>`).join('')}</div>${acctHTML()}`;
 } };
 const openNewBand = () => v2Open(`<h3>Nouveau groupe</h3><form data-form="newband" autocomplete="off">${field('Nom du groupe', '<input name="name" class="inp" required maxlength="60">')}<button class="v2-btn main wide">Créer le groupe</button></form>`, 'Nouveau groupe');
-const openDropBand = b => v2Open(`<h3>Supprimer « ${esc(b.name)} » ?</h3><p>Les morceaux, setlists, événements, discussions et opérations de cagnotte de ce groupe seront effacés pour tous ses membres. Il n'y a pas de retour en arrière.</p>
+const openDropBand = b => v2Open(`<h3>Supprimer « ${esc(b.name)} » ?</h3><p>Les morceaux, backing tracks, setlists, événements, discussions et opérations de cagnotte de ce groupe seront effacés pour tous ses membres. Il n'y a pas de retour en arrière.</p>
   <form data-form="dropband" data-id="${b.id}" autocomplete="off" class="v2-drop-form">${field(`Pour confirmer, écris le nom du groupe : ${esc(b.name)}`, '<input name="name" class="inp" required>')}<p class="v2-err hidden" role="alert"></p><button class="v2-btn main wide">Supprimer définitivement</button></form>`, 'Supprimer le groupe');
 /* Efface le contenu puis le groupe (Firestore ne supprime pas les sous-collections tout seul) */
 async function bandDrop(b) {
@@ -21,6 +21,7 @@ async function bandDrop(b) {
   if (RP.key === b.id) rpStop(); AC.hide = b.id; bandsSet(); acctChanged(); // on quitte d'abord le groupe à l'écran
   try {
     for (const n of COLS) for (const d of (await ref.collection(n).get()).docs) { if (d.data().nc) (await d.ref.collection('comments').get()).docs.forEach(c => refs.push(c.ref)); refs.push(d.ref); }
+    for (const d of (await ref.collection('audio').get()).docs) refs.push(...btRefs(ref, { id: d.id, n: Math.min(+d.data().n || 0, 100) }));
     for (let i = 0; i < refs.length; i += 400) { const x = AC.db.batch(); refs.slice(i, i + 400).forEach(r => x.delete(r)); await x.commit(); }
     if (b.invite) await AC.db.collection('invites').doc(b.invite).delete();
     await ref.delete(); toast(`Groupe « ${b.name} » supprimé`);

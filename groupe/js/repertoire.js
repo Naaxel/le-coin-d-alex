@@ -1,6 +1,6 @@
 /* =====================================================================
    RÉPERTOIRE : morceaux, setlists et setlists automatiques du groupe
-   bands/{id}/songs     { title, artist, album, art, dur (s), key, bpm, tune, gtr, state, tags[], notes, votes{uid:±1}, nc }
+   bands/{id}/songs     { title, artist, album, art, dur (s), key, bpm, tune, gtr, state, tags[], notes, bt, votes{uid:±1}, nc }
    bands/{id}/setlists  { name, sets: [{ id, name, items: [idMorceau] }], alt, locked, archived }
    bands/{id}/autos     { name, state, tag, noTag, tune, gtr, artist, days, venue, sort, max }
    Chaque document porte aussi created (date) et by (auteur).
@@ -39,6 +39,7 @@ function clean(d) {
   CODES.forEach(k => { if (d[k] !== undefined) d[k] = String(d[k] ?? '').replace(/[^\w:.-]/g, ''); }); NUMS.forEach(k => { if (d[k] !== undefined) d[k] = +d[k] || 0; });
   const kit = x => ['tune', 'gtr'].forEach(k => { if (x[k] !== undefined) x[k] = String(x[k] || '').slice(0, 30); }); kit(d);
   if (d.alt) { if (typeof d.alt !== 'object') delete d.alt; else Object.keys(d.alt).forEach(i => { if (d.alt[i] && typeof d.alt[i] === 'object') kit(d.alt[i] = { ...d.alt[i] }); else delete d.alt[i]; }); }
+  if (d.bt !== undefined) { d.bt = btClean(d.bt); if (!d.bt) delete d.bt; }
   if (d.votes) Object.keys(d.votes).forEach(u => { if (!Array.isArray(d.votes[u])) d.votes[u] = Math.sign(d.votes[u]) || 0; });
   if (d.opts) d.opts.forEach(o => { o.id = String(o.id).replace(/\W/g, ''); });
   return d;
@@ -48,11 +49,13 @@ function rpListen() {
   rpStop(); RP.key = key;
   COLS.forEach(n => RP.unsub.push(col(n).onSnapshot(snap => {
     if (RP.key !== key) return; const map = RP.c[n];
-    snap.docChanges().forEach(c => { if (c.type === 'removed') map.delete(c.doc.id); else if (/^[\w-]+$/.test(c.doc.id)) map.set(c.doc.id, { ...clean(c.doc.data()), id: c.doc.id }); });
+    snap.docChanges().forEach(c => { const f = ((map.get(c.doc.id) || {}).bt || {}).id; if (f && (c.type === 'removed' || (c.doc.data().bt || {}).id !== f)) btForget(f); // backing track retirée ou remplacée
+      if (c.type === 'removed') map.delete(c.doc.id); else if (/^[\w-]+$/.test(c.doc.id)) map.set(c.doc.id, { ...clean(c.doc.data()), id: c.doc.id }); });
     RP.got.add(n); RP.ready = RP.got.size === COLS.length; if (RP.ready) rpRender();
   }, () => { if (RP.key === key) { RP.err = true; rpRender(); } })));
 }
 function rpStop() {
+  btStop();
   RP.unsub.forEach(f => f()); RP.unsub = []; if (view() !== 'admin') v2Close(); // la console garde sa fiche ouverte
   RP.got.clear(); COLS.forEach(n => RP.c[n].clear());
   Object.assign(RP, { key: '', ready: false, err: false, tab: '', q: '', tag: '', sel: null, dirty: false });
@@ -112,7 +115,7 @@ ROUTES.morceaux = { t: 'Morceaux', r: (el, id) => {
   const rows = rpFiltered();
   $('#rpList').innerHTML = rows.map(s => `<li class="v2-row">${RP.sel ? `<input type="checkbox" class="v2-check" data-rp-sel="${s.id}" ${RP.sel.has(s.id) ? 'checked' : ''} aria-label="Sélectionner ${esc(s.title)}">` : ''}
       <button class="v2-main" data-song="${s.id}">${artHTML(s)}<span class="v2-txt"><span class="v2-l1"><b>${esc(s.title)}</b> <span>${esc(s.artist)}</span></span>
-        <span class="v2-l2">${RP.tab === 'all' ? `<span class="v2-st ${s.state}">${stateName(s.state)}</span>` : ''}${kitHTML(s)}${kitTags(s).map(tagHTML).join('')}<span class="mono">${songSub(s)}</span>${s.nc ? `<span class="v2-ico">${ico('message-square')}${s.nc}</span>` : ''}</span></span></button>${voteHTML(s)}</li>`).join('')
+        <span class="v2-l2">${RP.tab === 'all' ? `<span class="v2-st ${s.state}">${stateName(s.state)}</span>` : ''}${kitHTML(s)}${kitTags(s).map(tagHTML).join('')}<span class="mono">${songSub(s)}</span>${btIco(s)}${s.nc ? `<span class="v2-ico">${ico('message-square')}${s.nc}</span>` : ''}</span></span></button>${voteHTML(s)}</li>`).join('')
     || `<li class="v2-empty">${RP.songs.size ? (RP.q || RP.tag ? 'Aucun morceau ne correspond à ce filtre.' : 'Aucun morceau à ce stade.') : `<p>Ton répertoire est vide. Ajoute un premier morceau.</p><div class="v2-acts"><button class="v2-btn main" data-rp="add">Ajouter un morceau</button></div>`}</li>`;
 } };
 const listOptions = () => [...RP.lists.values()].filter(l => !l.locked && !l.archived).sort((a, b) => (b.created || 0) - (a.created || 0)).map(l => `<option value="${l.id}">${esc(l.name)}</option>`).join('') + '<option value="__new">+ Nouvelle setlist</option>';
@@ -159,6 +162,7 @@ function openSongCard(id, lid) { // lid : la setlist d'où on ouvre la fiche
   v2Open(`<div class="v2-song">${artHTML(s, true)}<div><h3>${esc(s.title)}</h3><p>${esc(s.artist)}${s.album ? ` · ${esc(s.album)}` : ''}</p></div></div>
     ${l ? altHTML(l, id) : ''}<div id="sgLive"></div>
     <div class="v2-acts">${link(`https://www.youtube.com/results?search_query=${q}`, 'play', 'YouTube')}${link(`https://www.ultimate-guitar.com/search.php?search_type=title&value=${q}`, 'guitar', 'Tablatures')}${link(`https://genius.com/search?q=${q}`, 'mic', 'Paroles')}</div>
+    <div id="sgBt"></div>
     <label class="v2-f">Ajouter à une setlist<select class="inp" data-sg-list><option value="">Choisir…</option>${listOptions()}</select></label>
     <details ${s.dur && s.key ? '' : 'open'}><summary>Informations</summary><form id="sgForm" class="v2-grid">
       <label class="v2-f">Titre<input name="title" class="inp" required maxlength="120" value="${esc(s.title)}"></label><label class="v2-f">Artiste<input name="artist" class="inp" maxlength="120" value="${esc(s.artist)}"></label>
@@ -174,6 +178,7 @@ function renderSongLive() { // ce qui bouge quand un autre membre agit (le formu
   const v = Object.entries(s.votes || {});
   el.innerHTML = `<div class="v2-seg" role="group" aria-label="Avancement">${STATES.map(([k, , l]) => `<button data-sg-state="${k}" aria-pressed="${s.state === k}">${l}</button>`).join('')}</div>
     <div class="v2-voters">${voteHTML(s)}<span>${v.length ? v.map(([u, n]) => `${esc(whoName(u))} ${n > 0 ? 'pour' : 'contre'}`).join(', ') : 'Personne n\'a encore voté'}</span></div>`;
+  btDraw();
 }
 function songSave(f) {
   const v = n => f.elements[n].value.trim(), dur = parseDur(v('dur')), msg = $('#sgMsg');
@@ -199,6 +204,7 @@ function songDelete(id) {
   const b = AC.db.batch();
   CM.list.forEach(c => b.delete(rpSongs().doc(id).collection('comments').doc(c.id)));
   RP.lists.forEach(l => { if (l.sets.some(x => x.items.includes(id))) b.update(rpLists().doc(l.id), { sets: l.sets.map(x => ({ ...x, items: x.items.filter(i => i !== id) })), ...altDrop(l, i => i !== id) }); });
+  btRefs(AC.db.collection('bands').doc(AC.cur), RP.songs.get(id).bt).forEach(r => b.delete(r));
   b.delete(rpSongs().doc(id)); b.commit().catch(rpFail); v2Close(); toast('Morceau supprimé');
 }
 /* Ajoute des morceaux au dernier set d'une setlist (ou d'une nouvelle) */
@@ -247,13 +253,14 @@ function renderEditor(el, l) {
       <button class="v2-btn main" data-ed2="stage" ${listCount(l) ? '' : 'disabled'}>${ico('presentation')}Scène</button></div>
     <p class="v2-sum mono">${plural(listCount(l), 'titre')}${listDur(l) ? ` · ${fmtDur(listDur(l))}` : ''}${miss && listDur(l) ? ` · durée inconnue pour ${miss}` : ''}${chg ? ` · ${chg}` : ''}</p>
     <div class="v2-acts">${act('print', 'printer', 'Imprimer')}${l.archived ? '' : act('lock', l.locked ? 'lock-open' : 'lock', l.locked ? 'Déverrouiller' : 'Verrouiller')}${act('clone', 'copy', 'Dupliquer')}${act('share', 'share-2', 'Partager')}${act('com', 'message-square', `Commentaires${l.nc ? ` (${l.nc})` : ''}`)}${act('arch', 'archive', l.archived ? 'Désarchiver' : 'Archiver')}</div>
-    <div class="v2-sets">${l.sets.map((x, si) => `<section class="v2-set"><header>${ro ? `<h3>${esc(x.name)}</h3>` : `<input class="v2-name" data-set-name="${si}" value="${esc(x.name)}" maxlength="40" aria-label="Nom du set">`}<span class="mono">${plural(x.items.length, 'titre')}${setDur(x) ? ` · ${fmtDur(setDur(x))}` : ''}</span>${!ro && l.sets.length > 1 ? `<button class="v2-btn sq" data-set-del="${si}" aria-label="Supprimer ce set">${ico('trash-2')}</button>` : ''}</header>
+    <div id="edBt"></div><div class="v2-sets">${l.sets.map((x, si) => `<section class="v2-set"><header>${ro ? `<h3>${esc(x.name)}</h3>` : `<input class="v2-name" data-set-name="${si}" value="${esc(x.name)}" maxlength="40" aria-label="Nom du set">`}<span class="mono">${plural(x.items.length, 'titre')}${setDur(x) ? ` · ${fmtDur(setDur(x))}` : ''}</span>${!ro && l.sets.length > 1 ? `<button class="v2-btn sq" data-set-del="${si}" aria-label="Supprimer ce set">${ico('trash-2')}</button>` : ''}</header>
       <ol class="v2-drop" data-set="${si}">${x.items.map((id, i) => { const s = songs[si][i] || { title: 'Morceau supprimé', artist: '' }, c = flow[si][i]; n++; return `<li class="v2-row${c ? ' chg' : ''}" data-item="${id}">${c ? `<span class="v2-chg">${ico(c.back ? 'undo-2' : KIT[c.gtr ? 'gtr' : 'tune'].i)}<span>${esc(c.text)}</span></span>` : ''}${ro ? '' : `<button class="v2-grip" data-grip aria-label="Déplacer ${esc(s.title)} (flèches haut et bas)">${ico('grip-vertical')}</button>`}<span class="v2-n mono">${n}</span>
-        <button class="v2-main" data-song="${id}"><span class="v2-txt"><span class="v2-l1"><b>${esc(s.title)}</b> <span>${esc(s.artist)}</span></span><span class="v2-l2">${kitHTML(s)}${kitTags(s).map(tagHTML).join('')}<span class="mono">${songSub(s)}</span></span></span></button>
+        <button class="v2-main" data-song="${id}"><span class="v2-txt"><span class="v2-l1"><b>${esc(s.title)}</b> <span>${esc(s.artist)}</span></span><span class="v2-l2">${kitHTML(s)}${kitTags(s).map(tagHTML).join('')}<span class="mono">${songSub(s)}</span>${btIco(s)}</span></span></button>
         ${ro ? '' : `<button class="v2-btn sq ghost" data-item-del="${id}" aria-label="Retirer ${esc(s.title)}">${ico('x')}</button>`}</li>`; }).join('')}</ol>
       ${ro ? '' : `${kitButton(l, si)}<div class="v2-addsong"><input class="inp" data-set-q="${si}" type="search" placeholder="Ajouter un morceau à ce set" aria-label="Ajouter un morceau à ${esc(x.name)}"><ul class="v2-hits" data-set-hits="${si}"></ul></div>`}</section>`).join('')}</div>
     ${ro ? '' : `<button class="v2-btn wide dashed" data-ed2="set">${ico('plus')}Ajouter un set</button>`}
     <button class="v2-link danger" data-ed2="del">Supprimer la setlist</button>`;
+  btDraw();
 }
 function setHits(inp) {
   const l = RP.lists.get(RP.list), si = +inp.dataset.setQ, q = rpNorm(inp.value), have = new Set(l.sets.flatMap(x => x.items)), rank = { approved: 0, working: 1, backlog: 2 };
@@ -319,7 +326,7 @@ ROUTES.auto = { t: 'Setlists auto', r: (el, id) => {
   el.innerHTML = `<div class="v2-crumb"><a class="v2-link back" href="#auto">${ico('chevron-left')}Setlists auto</a></div><div class="v2-head"><h2>${esc(a.name)}</h2><button class="v2-btn main" data-au="make" ${s.length ? '' : 'disabled'}>Créer une setlist</button></div>
     <p class="v2-sum">${esc(autoText(a))} · ${plural(s.length, 'titre')}${d ? ` · ${fmtDur(d)}` : ''}</p>
     <div class="v2-acts"><button class="v2-btn" data-au="edit">${ico('sliders-horizontal')}Critères</button>${a.sort === 'random' ? `<button class="v2-btn" data-au="mix">${ico('shuffle')}Remélanger</button>` : ''}<button class="v2-btn" data-au="print" ${s.length ? '' : 'disabled'}>${ico('printer')}Imprimer</button><button class="v2-btn" data-au="stage" ${s.length ? '' : 'disabled'}>${ico('presentation')}Scène</button></div>
-    ${s.length ? `<ol class="v2-rows">${s.map((x, i) => `<li class="v2-row"><span class="v2-n mono">${i + 1}</span><button class="v2-main" data-song="${x.id}">${artHTML(x)}<span class="v2-txt"><span class="v2-l1"><b>${esc(x.title)}</b> <span>${esc(x.artist)}</span></span><span class="v2-l2">${kitHTML(x)}${kitTags(x).map(tagHTML).join('')}<span class="mono">${songSub(x)}</span></span></span></button></li>`).join('')}</ol>` : emptyHTML('Aucun morceau ne correspond à ces critères.')}`;
+    ${s.length ? `<ol class="v2-rows">${s.map((x, i) => `<li class="v2-row"><span class="v2-n mono">${i + 1}</span><button class="v2-main" data-song="${x.id}">${artHTML(x)}<span class="v2-txt"><span class="v2-l1"><b>${esc(x.title)}</b> <span>${esc(x.artist)}</span></span><span class="v2-l2">${kitHTML(x)}${kitTags(x).map(tagHTML).join('')}<span class="mono">${songSub(x)}</span>${btIco(x)}</span></span></button></li>`).join('')}</ol>` : emptyHTML('Aucun morceau ne correspond à ces critères.')}`;
 } };
 function openAuto(id) {
   const a = RP.c.autos.get(id) || { name: '', state: 'approved', sort: 'title' }, o = (l, cur, first) => `<option value="">${first}</option>${l.map(([k, t]) => `<option value="${esc(k)}" ${k === cur ? 'selected' : ''}>${esc(t)}</option>`).join('')}`, tags = rpTags().map(t => [t, t]);

@@ -74,6 +74,6 @@ const emptyHTML = (t, act = '') => `<div class="v2-empty"><p>${t}</p>${act}</div
 const DL = { live: null }; // live : partie de la fenêtre à redessiner quand les données bougent
 function v2Open(html, label, live) { const d = $('#v2Dlg'); d.setAttribute('aria-label', label); d.innerHTML = `<button class="v2-x" data-dlg-close aria-label="Fermer">${ico('x')}</button>${html}`; DL.live = live || null; if (!d.open) d.showModal(); d.scrollTop = 0; if (live) live(); icons(); }
 function v2Close() { const d = $('#v2Dlg'); if (d.open) d.close(); else dlgClosed(); }
-function dlgClosed() { DL.live = null; if (CM.id !== route().id) comStop(); RP.open = null; }
+function dlgClosed() { DL.live = null; BT.want = ''; if (!ST.on) btStop(); if (CM.id !== route().id) comStop(); RP.open = null; }
 const field = (label, html, cls = '') => `<label class="v2-f ${cls}">${label}${html}</label>`;
 const val = (f, n) => (f.elements[n] ? f.elements[n].value.trim() : '');

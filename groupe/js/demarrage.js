@@ -1,5 +1,5 @@
 /* Démarrage : liaisons, première page, appli installable */
-bindComptes(); bindRepertoire(); bindStage(); bindVie(); bindImpression(); bindAdmin(); render();
+bindComptes(); bindRepertoire(); bindStage(); bindVie(); bindPistes(); bindImpression(); bindAdmin(); render();
 addEventListener('hashchange', () => {
   const m = /^#rejoindre=([a-z0-9]+)$/.exec(location.hash); // lien d'invitation ouvert dans l'appli déjà lancée
   if (m) { store.set('st_join', m[1]); history.replaceState(null, '', '#accueil'); if (AC.bandsReady) acctJoin(); }
