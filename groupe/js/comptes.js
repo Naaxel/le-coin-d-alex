@@ -15,6 +15,10 @@ const isAdmin = b => b && b.admins.includes(AC.user.uid);
 const setBand = id => { AC.cur = id; store.set('st_band', id); };
 const siteBase = () => location.origin + location.pathname.replace(/index\.html$/, '');
 
+/* Réseau présent mais qui ne répond pas (salle de concert) : au démarrage, la vérification du compte n'attend pas plus de 3 s, on entre avec le compte gardé sur l'appareil */
+const netFetch = window.fetch.bind(window);
+window.fetch = (u, o) => (AC.ready || !/^https?:\/\/[^/]*(identitytoolkit|securetoken)\./.test(u.url || u) ? netFetch(u, o)
+  : Promise.race([netFetch(u, o), new Promise((_, ko) => setTimeout(() => ko(new TypeError('réseau trop lent')), 3000))]));
 async function fbLoad() {
   const add = s => new Promise((ok, ko) => { const e = document.createElement('script'); e.src = `https://www.gstatic.com/firebasejs/${FB_VER}/${s}`; e.onload = ok; e.onerror = ko; document.head.appendChild(e); });
   await add('firebase-app-compat.js'); await Promise.all([add('firebase-auth-compat.js'), add('firebase-firestore-compat.js')]);
@@ -108,6 +112,7 @@ ROUTES.membres = { t: 'Membres', r: el => {
     <div class="v2-acts">${adm && b.invite ? '<button class="v2-btn" data-gr="inviteOff">Désactiver le lien d\'invitation</button>' : ''}${adm ? '<button class="v2-btn" data-gr="opts">Options du groupe</button>' : ''}<button class="v2-btn" data-gr="leave">Quitter le groupe</button></div>${acctHTML()}${adm ? '<button class="v2-link danger" data-gr="drop">Supprimer le groupe</button>' : ''}`;
 } };
 async function bandCreate(name) {
+  if (!navigator.onLine) throw null;
   const uid = AC.user.uid, ref = AC.db.collection('bands').doc(); AC.hide = ref.id; // caché tant que le serveur ne l'a pas enregistré : ses données seraient refusées
   try { await ref.set({ name, members: [uid], admins: [uid], info: { [uid]: me() }, invite: null, created: Date.now() }); } catch (e) { AC.hide = ''; throw e; }
   document.activeElement.blur(); AC.hide = ''; bandsSet(); setBand(ref.id); acctChanged(); go('accueil'); toast(`Groupe « ${name} » créé`);
@@ -120,7 +125,9 @@ async function bandInvite() {
   try { await navigator.clipboard.writeText(url); toast('Lien d\'invitation copié : envoie-le au groupe'); } catch (e) { window.prompt('Lien d\'invitation :', url); }
 }
 async function acctJoin() {
-  const t = store.get('st_join', ''); if (!t) return; store.set('st_join', '');
+  const t = store.get('st_join', ''); if (!t) return;
+  if (!navigator.onLine) { toast('Pas de connexion : tu rejoindras le groupe au retour du réseau'); return; }
+  store.set('st_join', '');
   try {
     const inv = await AC.db.collection('invites').doc(t).get(); if (!inv.exists) { toast('Ce lien d\'invitation n\'est plus valable'); return; }
     const id = inv.data().band, uid = AC.user.uid, known = AC.bands.some(b => b.id === id);
@@ -130,6 +137,7 @@ async function acctJoin() {
 }
 function groupAct(k, btn) {
   const b = bandCur(), ref = b && AC.db.collection('bands').doc(b.id), FV = firebase.firestore.FieldValue, u = btn.dataset.uid;
+  if (!navigator.onLine && ['new', 'invite', 'inviteOff', 'drop', 'out'].includes(k)) { toast(k === 'out' ? 'Reste connecté : sans internet, tu ne pourrais plus revenir' : 'Il faut une connexion internet pour ça'); return; }
   if (k === 'invite') bandInvite().catch(rpFail);
   else if (k === 'inviteOff') AC.db.collection('invites').doc(b.invite).delete().then(() => ref.update({ invite: null })).then(() => toast('Lien d\'invitation désactivé')).catch(rpFail);
   else if (k === 'admin') ref.update({ admins: FV.arrayUnion(u) }).catch(rpFail);

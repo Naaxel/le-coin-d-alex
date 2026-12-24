@@ -17,7 +17,7 @@ const addDoc = (n, d) => { const r = col(n).doc(); r.set({ ...d, created: Date.n
 const updDoc = (n, id, d) => col(n).doc(id).update(d).catch(rpFail);
 const delDoc = (n, id) => { const b = AC.db.batch(); if (CM.id === id) CM.list.forEach(c => b.delete(col(n).doc(id).collection('comments').doc(c.id))); b.delete(col(n).doc(id)); b.commit().catch(rpFail); };
 const rpNewId = () => AC.db.collection('_').doc().id;
-const rpFail = e => toast(e && e.code === 'permission-denied' ? 'Action refusée : tu n\'as pas accès à ce groupe' : 'Enregistrement impossible, réessaie');
+const rpFail = e => toast(e && e.code === 'permission-denied' ? 'Action refusée : tu n\'as pas accès à ce groupe' : navigator.onLine ? 'Enregistrement impossible, réessaie' : 'Il faut une connexion internet pour ça');
 const fmtDur = s => { s = Math.round(s || 0); if (!s) return ''; const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = String(s % 60).padStart(2, '0'); return h ? `${h} h ${String(m).padStart(2, '0')}` : `${m}:${x}`; };
 function parseDur(t) { t = String(t || '').trim(); if (!t) return 0; const m = /^(\d{1,3})[:'’h.](\d{1,2})$/.exec(t); return m ? +m[1] * 60 + +m[2] : /^\d{1,3}$/.test(t) ? +t * 60 : null; }
 const rpScore = s => Object.values(s.votes || {}).reduce((a, b) => a + b, 0);
@@ -51,8 +51,13 @@ function rpListen() {
     if (RP.key !== key) return; const map = RP.c[n];
     snap.docChanges().forEach(c => { const f = ((map.get(c.doc.id) || {}).bt || {}).id; if (f && (c.type === 'removed' || (c.doc.data().bt || {}).id !== f)) btForget(f); // backing track retirée ou remplacée
       if (c.type === 'removed') map.delete(c.doc.id); else if (/^[\w-]+$/.test(c.doc.id)) map.set(c.doc.id, { ...clean(c.doc.data()), id: c.doc.id }); });
-    RP.got.add(n); RP.ready = RP.got.size === COLS.length; if (RP.ready) rpRender();
+    RP.got.add(n); RP.ready = RP.got.size === COLS.length; if (RP.ready) { rpRender(); artKeep(); }
   }, () => { if (RP.key === key) { RP.err = true; rpRender(); } })));
+}
+/* Pochettes confiées au service worker, pour les avoir aussi hors connexion */
+function artKeep() {
+  const sw = (navigator.serviceWorker || {}).controller, l = [...RP.songs.values()].map(s => s.art).filter(Boolean), k = l.join();
+  if (sw && navigator.onLine && k !== artKeep.k) { artKeep.k = k; sw.postMessage({ art: l }); }
 }
 function rpStop() {
   btStop();
