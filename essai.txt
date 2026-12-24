@@ -1,0 +1,38 @@
+HTTP/2 200 
+content-type: application/vnd.android.package-archive
+content-length: 516516
+cl: 1 file pushed, 0 skipped. 0.8 MB/s (63 bytes in 0.000s)
+    versionName=124.0.6367.219
+Performing Streamed Install
+Success
+  fr.naaxel.leqg:
+    ID: 949b2fa8-cbf6-4920-9aaa-e321d8a25eef
+    Signatures: [22:19:A9:82:53:6C:CC:4C:1C:3E:1F:51:99:F5:F1:E2:A4:8B:A0:41:EC:D4:13:1D:99:88:23:71:EB:73:3B:8F]
+    Domain verification state:
+      naaxel.github.io: none
+Starting: Intent { cmp=fr.naaxel.leqg/com.google.androidbrowserhelper.trusted.LauncherActivity }
+Status: ok
+Activity: fr.naaxel.leqg/com.google.androidbrowserhelper.trusted.LauncherActivity
+[1-accueil] barre d'adresse : 0
+[onglets] ["https://naaxel.github.io/qg/"]
+[état] {"titre":"Connexion · Le QG","origine":"android-app://fr.naaxel.leqg/","plein":true,"reseau":true,"sw":true,"caches":["qg-ef8592a116"],"bandeau":"","pret":true,"message":"","taille":[412,842]}
+[onglets] ["https://naaxel.github.io/qg/"]
+[fenêtre] {"url":"https://accounts.google.com/v3/signin/identifier?opparams=%253Fcontext_uri%253Dhttps%25253A%25252F%25252Fnaaxel.github.io&dsh=S1446599194%3A1798132518104930&cli","titre":"Sign in - Google Accounts","parent":true,"texte":"Loading\nSign in with Google\nSign in\nto continue to le-coin-d-alex.firebaseapp.com\nEmail or phone\nForgot email?\nNext\nCreate account\nEnglish (United States)\nHelp\nPrivacy\nTerms"}
+[2-google] barre d'adresse : 1
+[onglets] ["https://naaxel.github.io/qg/","https://accounts.google.com/v3/signin/identifier?opparams=%253Fcontext_uri%253Dhttps%25253A%25252F%25252Fnaaxe"]
+[fermeture] "demandée"
+[3-retour] barre d'adresse : 0
+[onglets] ["https://naaxel.github.io/qg/"]
+[état] {"titre":"Connexion · Le QG","origine":"android-app://fr.naaxel.leqg/","plein":true,"reseau":true,"sw":true,"caches":["qg-ef8592a116"],"bandeau":"","pret":true,"message":"","taille":[412,842]}
+Status: ok
+Activity: fr.naaxel.leqg/com.google.androidbrowserhelper.trusted.LauncherActivity
+[onglets] ["https://naaxel.github.io/qg/"]
+[invitation gardée] "essai123"
+[4-invitation] barre d'adresse : 0
+Starting: Intent { cmp=fr.naaxel.leqg/com.google.androidbrowserhelper.trusted.LauncherActivity }
+Status: ok
+Activity: fr.naaxel.leqg/com.google.androidbrowserhelper.trusted.LauncherActivity
+[5-hors-ligne] barre d'adresse : 0
+[onglets] ["https://naaxel.github.io/qg/"]
+[état] {"titre":"Connexion · Le QG","origine":"android-app://fr.naaxel.leqg/","plein":true,"reseau":false,"sw":true,"caches":["qg-ef8592a116"],"bandeau":"Pas de connexion internet : il en faut une pour entrer dans ton compte.","pret":true,"message":"","taille":[412,842]}
+--- plantages
