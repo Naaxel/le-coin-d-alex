@@ -21,10 +21,12 @@ jobs:
       - name: Téléphone virtuel
         run: |
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
           sdkmanager --install emulator platform-tools 'system-images;android-35;google_apis;x86_64' > /dev/null
           echo no | avdmanager create avd -n tel -k 'system-images;android-35;google_apis;x86_64' -d pixel_6
           nohup emulator -avd tel -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 > emu.log 2>&1 &
-          timeout 400 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          sleep 10; kill -0 $! || { cat emu.log; exit 1; }
+          timeout 240 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
       - name: Essai
         run: PATH="$ANDROID_HOME/platform-tools:$PATH" bash android-qg/essai/essai.sh > essai.txt 2>&1; cat essai.txt
       - name: Ranger le résultat dans la branche qg-essai
