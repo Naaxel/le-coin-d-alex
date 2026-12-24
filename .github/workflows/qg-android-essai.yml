@@ -1,0 +1,35 @@
+name: Le QG, essai de l'appli sur un téléphone virtuel
+
+on:
+  push:
+    branches: [v2-setlist]
+    paths: ['android-qg/essai/**', '.github/workflows/qg-android-essai.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  essai:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Accélération matérielle
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Téléphone virtuel
+        run: |
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          sdkmanager --install emulator platform-tools 'system-images;android-35;google_apis;x86_64' > /dev/null
+          echo no | avdmanager create avd -n tel -k 'system-images;android-35;google_apis;x86_64' -d pixel_6
+          nohup emulator -avd tel -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 > emu.log 2>&1 &
+          timeout 400 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+      - name: Essai
+        run: PATH="$ANDROID_HOME/platform-tools:$PATH" bash android-qg/essai/essai.sh > essai.txt 2>&1; cat essai.txt
+      - name: Ranger le résultat dans la branche qg-essai
+        if: always()
+        run: |
+          mkdir -p essai-sortie && cp essai.txt emu.log essai-sortie/ 2>/dev/null || true; cd essai-sortie
+          git init -q -b qg-essai && git add . && git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "Essai de l'appli du QG (${GITHUB_SHA::7})"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" qg-essai
