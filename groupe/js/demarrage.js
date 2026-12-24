@@ -8,7 +8,7 @@ addEventListener('hashchange', () => {
 document.addEventListener('focusout', () => setTimeout(() => { if (RP.dirty && view() !== 'setlists' && !/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) render(); }, 200));
 /* Hors connexion : Firestore garde les données et les changements sur l'appareil, puis envoie tout au retour du réseau */
 function netBar(txt) { const n = $('#net'); n.hidden = !txt; n.innerHTML = txt ? `${ico(navigator.onLine ? 'refresh-cw' : 'wifi-off')}<span>${txt}</span>` : ''; icons(); }
-const netOff = () => netBar('Hors connexion : tu peux tout consulter et modifier, ce sera envoyé au retour du réseau.');
+const netOff = () => netBar(AC.user ? 'Hors connexion : tu peux tout consulter et modifier, ce sera envoyé au retour du réseau.' : AC.ready ? 'Pas de connexion internet : il en faut une pour entrer dans ton compte.' : 'Hors connexion');
 addEventListener('offline', netOff);
 addEventListener('online', () => {
   if (AC.bandsReady) acctJoin();

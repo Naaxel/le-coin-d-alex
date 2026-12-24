@@ -62,7 +62,7 @@ function acctChanged() {
   const ok = AC.ready && acctOk(), b = bandCur();
   document.body.dataset.in = ok ? '1' : '';
   $('#hdrBand').innerHTML = !ok || !b ? 'Répertoire et setlists' : `<a href="#groupes" aria-label="Groupe affiché : ${esc(b.name)}. Changer de groupe">${esc(b.name)}${ico('chevrons-up-down')}</a>`;
-  $('#hdrAdmin').hidden = !ok || !isSuper();
+  $('#hdrAdmin').hidden = !ok || !isSuper(); if (!navigator.onLine) netOff();
   if (ok && b) rpListen(); else if (RP.key) rpStop();
   render();
 }
