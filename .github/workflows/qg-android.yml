@@ -6,7 +6,7 @@ on:
     paths: ['android-qg/**', '.github/workflows/qg-android.yml']
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   apk:
@@ -22,8 +22,8 @@ jobs:
           gradle-version: '8.14.3'
       - name: Compilation
         run: gradle -p android-qg assembleRelease lintRelease --no-daemon
-      - uses: actions/upload-artifact@v4
-        with:
-          name: le-qg-non-signe
-          path: android-qg/app/build/outputs/apk/release/app-release-unsigned.apk
-          retention-days: 7
+      - name: Ranger l'APK dans la branche qg-apk
+        run: |
+          mkdir /tmp/apk && cp android-qg/app/build/outputs/apk/release/app-release-unsigned.apk /tmp/apk/le-qg-non-signe.apk && cd /tmp/apk
+          git init -q -b qg-apk && git add . && git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "APK du QG à signer (${GITHUB_SHA::7})"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" qg-apk
