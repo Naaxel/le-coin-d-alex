@@ -16,4 +16,7 @@ addEventListener('online', () => {
   netBar('Connexion revenue, envoi de tes changements…'); AC.db.waitForPendingWrites().catch(() => {}).then(() => { if (navigator.onLine) netBar(''); });
 });
 if (!navigator.onLine) netOff();
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.addEventListener('controllerchange', () => { artKeep.k = ''; if (RP.ready) artKeep(); }); // première visite ou nouvelle version
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}

@@ -3,7 +3,7 @@ name: Le QG, appli Android (APK à signer)
 on:
   push:
     branches: [v2-setlist]
-    paths: ['android-qg/**', '.github/workflows/qg-android.yml']
+    paths: ['android-qg/**', '!android-qg/essai/**', '.github/workflows/qg-android.yml']
 
 permissions:
   contents: write
