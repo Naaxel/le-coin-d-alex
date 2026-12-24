@@ -246,6 +246,7 @@ function prDraw() {
   $('.pr-info').innerHTML = `<b>${plural(d.pages.length, 'page')} A4</b>, titres en ${lo === hi ? lo : `${lo} à ${hi}`} points${PR.mode === 'scene' && lo < 22 ? `<span>Un peu petit pour être lu debout : ${d.split === 'set' || src.sets.length < 2 ? 'essaie sur 2 pages.' : 'essaie une page par set.'}</span>` : ''}`;
 }
 async function prSend(how) {
+  if (how === 'print' && navigator.standalone && !$('[data-pr=share]').hidden) how = 'share'; // iPad et iPhone, appli sur l'écran d'accueil : on imprime le PDF depuis le menu de partage
   if (how === 'print') { prDraw(); try { await prFonts(); prDraw(); } catch (e) {} window.print(); return; }
   try { await prFonts(); } catch (e) { toast('PDF impossible sans connexion'); return; }
   prDraw(); let blob;
