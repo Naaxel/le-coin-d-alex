@@ -1,0 +1,29 @@
+// Le QG : petite appli Android qui affiche le site en plein écran (Trusted Web Activity). Son contenu suit le site :
+// une nouvelle version de l'APK n'est utile que pour changer l'icône, le nom ou l'adresse.
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'fr.naaxel.leqg'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'fr.naaxel.leqg'
+        minSdk 26
+        targetSdk 36
+        versionCode 1
+        versionName '1.0'
+        resourceConfigurations += ['fr', 'en']
+    }
+    buildTypes {
+        release { // signée à part, la clé n'est pas dans le dépôt
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0' }
