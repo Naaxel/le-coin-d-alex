@@ -60,10 +60,11 @@ function bandsSet() { AC.bands = AC.all.filter(b => b.id !== AC.hide); if (!band
 /* Le compte, le groupe ou ses membres ont changé : on remet l'écran à jour */
 function acctChanged() {
   const ok = AC.ready && acctOk(), b = bandCur();
-  document.body.dataset.in = ok ? '1' : '';
+  document.body.dataset.in = ok && (!AC.bandsReady || AC.bands.length) ? '1' : ''; // la barre de navigation est celle du groupe
   $('#hdrBand').innerHTML = !ok || !b ? 'Répertoire et setlists' : `<a href="#groupes" aria-label="Groupe affiché : ${esc(b.name)}. Changer de groupe">${esc(b.name)}${ico('chevrons-up-down')}</a>`;
   $('#hdrAdmin').hidden = !ok || !isSuper(); if (!navigator.onLine) netOff();
   if (ok && b) rpListen(); else if (RP.key) rpStop();
+  if (ok && !AC.blocked) elListen(); else if (EL.key) elStop();
   render();
 }
 

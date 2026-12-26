@@ -27,6 +27,8 @@
 <script defer src="js/pistes.js"></script>
 <script defer src="js/feuilles.js"></script>
 <script defer src="js/admin.js"></script>
+<script defer src="js/exercices.js"></script>
+<script defer src="js/eleves.js"></script>
 <script defer src="js/demarrage.js"></script>
 </head>
 <body data-view="attente">
@@ -40,7 +42,8 @@
     <a href="#evenements"><i data-lucide="calendar-days" class="v2-i"></i>Agenda</a>
     <a href="#membres"><i data-lucide="users" class="v2-i"></i>Membres</a>
   </nav>
-  <a id="hdrAdmin" href="#admin" hidden><i data-lucide="shield" class="v2-i"></i><span>Admin</span></a>
+  <a id="hdrStu" class="hdr-b" href="#eleves" aria-label="Élèves" hidden><i data-lucide="graduation-cap" class="v2-i"></i><span>Élèves</span></a>
+  <a id="hdrAdmin" class="hdr-b" href="#admin" aria-label="Administration" hidden><i data-lucide="shield" class="v2-i"></i><span>Admin</span></a>
 </header>
 <p id="net" role="status" hidden></p>
 <main>
@@ -49,6 +52,7 @@
   <section id="v-bloque" hidden></section>
   <section id="v-groupes" hidden></section>
   <section id="v-admin" hidden></section>
+  <section id="v-eleves" hidden></section>
   <section id="v-accueil" hidden></section>
   <section id="v-morceaux" hidden></section>
   <section id="v-setlists" hidden></section>

@@ -51,7 +51,7 @@ function keepFocus(fn) {
 }
 function render() {
   const { k, id } = route(), a = document.activeElement, ok = AC.ready && AC.user && acctOk();
-  const v = !AC.ready ? 'attente' : !ok ? 'connexion' : AC.blocked ? 'bloque' : k === 'admin' && isSuper() ? k : !AC.bandsReady ? 'attente' : !AC.bands.length ? 'groupes' : k === 'admin' || !partOn(partOf(k)) ? 'accueil' : k; // sans compte : connexion ; sans groupe : création
+  const v = !AC.ready ? 'attente' : !ok ? 'connexion' : AC.blocked ? 'bloque' : k === 'admin' && isSuper() ? k : !AC.bandsReady ? 'attente' : k === 'eleves' ? k : !AC.bands.length ? 'groupes' : k === 'admin' || !partOn(partOf(k)) ? 'accueil' : k; // sans compte : connexion ; sans groupe : création (les élèves n'en demandent pas)
   const changed = view() !== v || RP.at !== location.hash;
   if (!changed && !/^(morceaux|connexion|setlists)$/.test(v) && /^(INPUT|TEXTAREA)$/.test(a.tagName) && $('#v-' + v).contains(a)) { RP.dirty = true; return; } // saisie en cours : on attend
   if (v !== 'admin' && SA.on) saStop();
@@ -59,7 +59,7 @@ function render() {
   document.body.dataset.view = v; RP.at = location.hash;
   $$('main > section').forEach(s => { s.hidden = s.id !== 'v-' + v; if (s.hidden) s.textContent = ''; });
   $$('nav a').forEach(a => { a.hidden = !partOn(partOf(a.hash.slice(1))); });
-  $$('nav a, #hdrAdmin').forEach(a => { if (a.hash === '#' + v || (a.hash === '#evenements' && v === 'calendrier') || (a.hash === '#setlists' && (v === 'imprimer' || v === 'auto'))) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  $$('nav a, #hdrAdmin, #hdrStu').forEach(a => { if (a.hash === '#' + v || (a.hash === '#evenements' && v === 'calendrier') || (a.hash === '#setlists' && (v === 'imprimer' || v === 'auto'))) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   document.title = `${ROUTES[v] && ROUTES[v].t ? ROUTES[v].t + ' · ' : ''}Le QG`;
   if (v === 'attente') $('#v-attente').innerHTML = '<div class="v2-empty">Chargement…</div>';
   else keepFocus(() => ROUTES[v].r($('#v-' + v), id));
@@ -74,6 +74,6 @@ const emptyHTML = (t, act = '') => `<div class="v2-empty"><p>${t}</p>${act}</div
 const DL = { live: null }; // live : partie de la fenêtre à redessiner quand les données bougent
 function v2Open(html, label, live) { const d = $('#v2Dlg'); d.setAttribute('aria-label', label); d.innerHTML = `<button class="v2-x" data-dlg-close aria-label="Fermer">${ico('x')}</button>${html}`; DL.live = live || null; if (!d.open) d.showModal(); d.scrollTop = 0; if (live) live(); icons(); }
 function v2Close() { const d = $('#v2Dlg'); if (d.open) d.close(); else dlgClosed(); }
-function dlgClosed() { DL.live = null; BT.want = ''; if (!ST.on) btStop(); if (CM.id !== route().id) comStop(); RP.open = null; }
+function dlgClosed() { DL.live = null; BT.want = ''; if (!ST.on) { btStop(); clickStop(); EXO.stop(); } if (CM.id !== route().id) comStop(); RP.open = null; }
 const field = (label, html, cls = '') => `<label class="v2-f ${cls}">${label}${html}</label>`;
 const val = (f, n) => (f.elements[n] ? f.elements[n].value.trim() : '');

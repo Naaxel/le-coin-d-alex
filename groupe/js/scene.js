@@ -17,10 +17,11 @@ function renderStage() {
   $('#stBody').scrollTo(0, 0); clickLabel(); btDraw();
 }
 /* Clic : programmé un peu en avance sur l'horloge audio, donc régulier */
-function clickLabel() { const on = !!CK.timer; $('#stClick').textContent = on ? 'Stop' : 'Clic'; $('#stClick').setAttribute('aria-pressed', on); }
-function clickStart() {
-  const dt = 60 / ST.list[ST.i].bpm; clickStop(); BT.a.pause(); // l'un ou l'autre : le clic n'est pas calé sur la backing track
-  CK.ctx = CK.ctx || new (window.AudioContext || window.webkitAudioContext)(); CK.ctx.resume(); CK.next = CK.ctx.currentTime + .1; CK.beat = 0;
+function clickLabel() { const on = !!CK.timer; $$('#stClick, [data-clic]').forEach(b => { b.textContent = on ? 'Stop' : b.dataset.clic || 'Clic'; b.setAttribute('aria-pressed', on); }); }
+function clickCtx() { CK.ctx = CK.ctx || new (window.AudioContext || window.webkitAudioContext)(); CK.ctx.resume(); return CK.ctx; }
+function clickStart(bpm) {
+  const dt = 60 / bpm; clickStop(); BT.a.pause(); EXO.stop(); // l'un ou l'autre : le clic n'est pas calé sur la backing track
+  CK.next = clickCtx().currentTime + .1; CK.beat = 0;
   const tick = () => { while (CK.next < CK.ctx.currentTime + .15) {
     const one = CK.beat % 4 === 0, o = CK.ctx.createOscillator(), g = CK.ctx.createGain(), t = CK.next;
     o.frequency.value = one ? 1500 : 1000; g.gain.setValueAtTime(one ? .6 : .35, t); g.gain.exponentialRampToValueAtTime(.001, t + .045); o.connect(g).connect(CK.ctx.destination); o.start(t); o.stop(t + .05);
@@ -33,7 +34,7 @@ function bindStage() {
   $('#stage').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.id === 'stClose') closeStage(); else if (b.id === 'stPrev') stageGo(-1); else if (b.id === 'stNext' || b.dataset.st) stageGo(1);
-    else if (b.id === 'stBigger') size(.15); else if (b.id === 'stSmaller') size(-.15); else if (b.id === 'stClick') { CK.timer ? clickStop() : clickStart(); }
+    else if (b.id === 'stBigger') size(.15); else if (b.id === 'stSmaller') size(-.15); else if (b.id === 'stClick') { CK.timer ? clickStop() : clickStart(ST.list[ST.i].bpm); }
   });
   document.addEventListener('keydown', e => { // pédalier Bluetooth ou clavier
     if (!ST.on) return; const k = e.key;

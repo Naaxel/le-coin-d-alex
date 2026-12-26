@@ -7,10 +7,10 @@ const roleOf = (b, u) => (b.admins.includes(u) ? 'Admin' : 'Membre');
 ROUTES.groupes = { t: 'Mes groupes', r: el => {
   const uid = AC.user.uid, l = [...AC.bands].sort((a, b) => a.name.localeCompare(b.name, 'fr'));
   if (!l.length) { el.innerHTML = `<div class="v2-head"><h2>Crée ton groupe</h2></div><form data-form="newband" class="v2-inline"><input class="inp" name="name" required maxlength="60" placeholder="Nom du groupe" aria-label="Nom du groupe"><button class="v2-btn main">Créer</button></form>
-    <p class="dim v2-hint">Pour rejoindre un groupe qui existe déjà, ouvre le lien d'invitation envoyé par un de ses membres.</p>${acctHTML()}`; return; }
+    <p class="dim v2-hint">Pour rejoindre un groupe qui existe déjà, ouvre le lien d'invitation envoyé par un de ses membres.</p>${elHomeHTML()}${acctHTML()}`; return; }
   el.innerHTML = `<div class="v2-head"><h2>Mes groupes</h2><button class="v2-btn main" data-gr="new">${ico('plus')}Groupe</button></div>
     <div class="v2-cards">${l.map(b => `<button class="v2-card v2-band ${b.id === AC.cur ? 'cur' : ''}" data-gr="open" data-id="${b.id}"><b>${esc(b.name)}</b><span class="v2-l2"><span class="v2-st ${roleOf(b, uid)}">${roleOf(b, uid)}</span>${plural(b.members.length, 'membre')}${b.id === AC.cur ? ' · affiché' : ''}</span>
-      <span class="v2-faces">${b.members.slice(0, 7).map(u => { const i = (b.info || {})[u] || {}; return faceHTML(i.n, i.p); }).join('')}${b.members.length > 7 ? `<span class="v2-face">+${b.members.length - 7}</span>` : ''}</span></button>`).join('')}</div>${acctHTML()}`;
+      <span class="v2-faces">${b.members.slice(0, 7).map(u => { const i = (b.info || {})[u] || {}; return faceHTML(i.n, i.p); }).join('')}${b.members.length > 7 ? `<span class="v2-face">+${b.members.length - 7}</span>` : ''}</span></button>`).join('')}</div>${elHomeHTML()}${acctHTML()}`;
 } };
 const openNewBand = () => v2Open(`<h3>Nouveau groupe</h3><form data-form="newband" autocomplete="off">${field('Nom du groupe', '<input name="name" class="inp" required maxlength="60">')}<button class="v2-btn main wide">Créer le groupe</button></form>`, 'Nouveau groupe');
 const openDropBand = b => v2Open(`<h3>Supprimer « ${esc(b.name)} » ?</h3><p>Les morceaux, backing tracks, setlists, événements, discussions et opérations de cagnotte de ce groupe seront effacés pour tous ses membres. Il n'y a pas de retour en arrière.</p>
